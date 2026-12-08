@@ -1,4 +1,4 @@
-# TEDDY-XMD-ULTRA Web Chat — WhatsApp Feature Research
+# ARYAN-XMD-ULTRA Web Chat — WhatsApp Feature Research
 
 Deep research on how the planned "pro" features work on WhatsApp (user-facing
 behavior + rules) and how Baileys implements them (events, payloads, functions),
