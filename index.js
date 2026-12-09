@@ -11,7 +11,7 @@
 require('./utils/shutdown').enforceShutdownChain();
 
 // Official WhiskeySockets Baileys is ESM; initialize the shared bridge before loading modules that use it.
-global.__TEDDY_BAILEYS__ = await import('@whiskeysockets/baileys');
+global.__ARYAN_BAILEYS__ = await import('@whiskeysockets/baileys');
 
 // ─── Suppress pg SSL compatibility warning ──────────────────────────
 process.on('warning', (warning) => {
