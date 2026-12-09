@@ -10,8 +10,8 @@
 // during an active chain.
 require('./utils/shutdown').enforceShutdownChain();
 
-// Levanter's Baileys fork is ESM; load it before requiring modules that use it.
-global.__ARYAN_BAILEYS__ = await import('baileys');
+// Official WhiskeySockets Baileys is ESM; initialize the shared bridge before loading modules that use it.
+global.__TEDDY_BAILEYS__ = await import('@whiskeysockets/baileys');
 
 // ─── Suppress pg SSL compatibility warning ──────────────────────────
 process.on('warning', (warning) => {

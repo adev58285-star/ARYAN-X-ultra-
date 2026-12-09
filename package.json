@@ -25,9 +25,9 @@
     "npm": ">=10.x"
   },
   "dependencies": {
+    "@whiskeysockets/baileys": "7.2.0",
     "awesome-phonenumber": "^7.8.0",
     "axios": "^1.19.0",
-    "baileys": "git+https://bitbucket.org/lyfe00011/baileys.git#9ef6bfeaf63700166016f389c4158afa0816df39",
     "better-sqlite3": "11.10.0",
     "chalk": "^4.1.2",
     "cheerio": "^1.2.0",

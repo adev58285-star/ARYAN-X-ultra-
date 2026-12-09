@@ -5,12 +5,12 @@ const namespace = global.__TEDDY_BAILEYS__;
 
 if (!namespace) {
   throw new Error(
-    'Levanter Baileys has not been initialized. Start the bot with node index.js so the ESM bootstrap can load it first.'
+    'Official WhiskeySockets Baileys has not been initialized. Start the bot with node index.js so the ESM bootstrap can load it first.'
   );
 }
 
-// Keep the ESM namespace intact while filling a few helpers that Levanter's
-// own compatibility loader does not re-export but Teddy used from WhiskeySockets.
+// Keep the official ESM namespace intact while providing compatibility helpers
+// used by older command modules.
 const baileys = { ...namespace };
 
 if (typeof baileys.jidEncode !== 'function') {
@@ -26,8 +26,8 @@ if (typeof baileys.generateMessageIDV2 !== 'function') {
 }
 
 if (typeof baileys.getDevice !== 'function') {
-  // Device attribution is not exposed by the Levanter loader; keep the command
-  // safe and explicit instead of throwing on every lookup.
+  // Device attribution is not exposed by the current official API; keep the
+  // command safe and explicit instead of throwing on every lookup.
   baileys.getDevice = () => 'unknown';
 }
 

@@ -70,7 +70,7 @@ async function downloadToBuffer(originalMessage, media, downloadType, sock) {
         throw new Error('The original WhatsApp message is not available in the View Once cache. Reply directly to the original message and try again.');
     }
     if (typeof downloadMediaMessage !== 'function') {
-        throw new Error('This Levanter Baileys build does not expose downloadMediaMessage; cannot decrypt the original View Once message.');
+        throw new Error('The installed official Baileys package does not expose downloadMediaMessage; cannot decrypt the original View Once message.');
     }
 
     const context = {
