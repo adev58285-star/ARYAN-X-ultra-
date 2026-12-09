@@ -110,8 +110,8 @@ if (FFMPEG_PATH() === 'ffmpeg') {
 
 // ─── Uptime Synchronization ──────────────────────────────────────────────────
 // TEDDY_START_TIME (from supervisor) makes process.uptime() reflect total system uptime, not just this process.
-if (process.env.TEDDY_START_TIME) {
-    const startTime = parseInt(process.env.TEDDY_START_TIME);
+if (process.env.ARYAN_START_TIME) {
+    const startTime = parseInt(process.env.ARYAN_START_TIME);
     process.uptime = () => (Date.now() - startTime) / 1000;
 }
 
@@ -217,11 +217,11 @@ const { applyFont } = require('./utils/fontConverter')
 const {
     atomicWriteFile,
     createDiskManager,
-} = require('./utils/teddyDb/runtimeProtection')
+} = require('./utils/aryanDb/runtimeProtection')
 const teddyDatabase = require('./database')
-const pgAdapter = require('./utils/teddyDb/pgAdapter')
-const mongoAdapter = require('./utils/teddyDb/mongoAdapter')
-const replayDrain = require('./utils/teddyDb/replayDrain')
+const pgAdapter = require('./utils/aryanDb/pgAdapter')
+const mongoAdapter = require('./utils/aryanDb/mongoAdapter')
+const replayDrain = require('./utils/aryanDb/replayDrain')
 const {
     useSQLiteAuthState,
     getSQLiteAuthStats,
@@ -241,8 +241,8 @@ const {
     hasVerifiedSQLiteAuth,
     clearSQLiteAuth,
     invalidateSQLiteAuth,
-} = require('./utils/teddyDb/auth-state')
-const sessionServer = require('./utils/teddyDb/sessionServer')
+} = require('./utils/aryanDb/auth-state')
+const sessionServer = require('./utils/aryanDb/sessionServer')
 const { wrapSockSanitized } = require('./utils/sanitizeUserText')
 
 process.env.PUPPETEER_SKIP_DOWNLOAD = 'true'
