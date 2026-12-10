@@ -12,7 +12,7 @@ require('./utils/shutdown').enforceShutdownChain();
 
 // Official WhiskeySockets Baileys is ESM; initialize the shared bridge before loading modules that use it.
 const officialBaileys = await import('@whiskeysockets/baileys');
-global.__ARYAN_BAILEYS__ = officialBaileys;
+global.__TEDDY_BAILEYS__ = officialBaileys;
 // Keep the previous global alias for compatibility with older modules/loaders.
 global.__ARYAN_BAILEYS__ = officialBaileys;
 
@@ -84,7 +84,7 @@ try {
 }
 
 // TEDDY-XMD-ULTRA branding defaults.
-global.TEDDY_BRAND = Object.freeze({ name: 'ARYAN-X-ULTRA', developer: 'Aryan', developerNumber: '255637518095', newsletterJid: '12036342110481235@newsletter', imageUrl: 'https://tmpfiles.org/dl/wLAaz7GY0j2z/emmyhenz_1796591294860_z028uv.jpg' });
+global.TEDDY_BRAND = Object.freeze({ name: 'ARYAN-X-ULTRA', developer: 'Teddy', developerNumber: '255637518095', newsletterJid: '12036342110481235@newsletter', imageUrl: 'https://tmpfiles.org/dl/wLAaz7GY0j2z/emmyhenz_1796591294860_z028uv.jpg' });
 
 // ─── ffmpeg wiring ───────────────────────────────────────────────────────────
 // fluent-ffmpeg (utils/sticker.js, commands/owner/groupstatus.js) invokes a
@@ -814,7 +814,7 @@ function quarantineCurrentSessionForReplacement() {
 // ─── Session Format Validator ─────────────────────────────────────────────────
 // Only accepted format: ARYAN-X~ + 4-20 letters/digits. Legacy prefixes were retired.
 
-// Session ID format: ARYAN-X~ + 4-20 letters/digits (minted by the Session Server).
+// Session ID format: TEDDY-XMD~ + 4-20 letters/digits (minted by the Session Server).
 const SESSION_ID_PREFIX_RE = /^ARYAN-X~/i
 const LEGACY_SESSION_PREFIXES = ['ARYAN-X:~', 'Ultra-X:~', 'Aryan-Ultra:~', 'Aryan x::~', 'ultra-x:~', 'ARYAN-X-ULTRA:~']
 
@@ -1358,7 +1358,7 @@ async function startTeddyxBot() {
         },
         // Default: connect offline-marked so phone notifications keep working. Opt in with TEDDY_STAY_ONLINE=true.
         markOnlineOnConnect: (() => {
-            if (String(process.env.ARYAN_STAY_ONLINE || '').trim().toLowerCase() === 'true') return true;
+            if (String(process.env.TEDDY_STAY_ONLINE || '').trim().toLowerCase() === 'true') return true;
             return false;
         })(),
         generateHighQualityLinkPreview: false,
@@ -1742,7 +1742,7 @@ if (groupInvites.length > 0) {
 }
            
             if (!global.startupReportPrinted) {
-                const isUpdate = process.env.ARYAN_IS_UPDATE === 'true';
+                const isUpdate = process.env.TEDDY_IS_UPDATE === 'true';
                 if (isUpdate) {
                     log('[ SYSTEM ] Bot respawned successfully after update.', 'green');
                     global.startupReportPrinted = true;
@@ -2255,7 +2255,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
 async function main() {
     await teddyDatabase.ready
     // Remote rows are partitioned by bot_id: PN identifies the deployment, or the Session ID's hash when unset.
-    const explicitBotIdSource = process.env.PN || process.env.ARYAN_PN ||
+    const explicitBotIdSource = process.env.PN || process.env.TEDDY_PN ||
         process.env.ARYAN_BOT_ID || process.env.BOT_ID || process.env.OWNER_NUMBER
     const handleBotId = explicitBotIdSource ? null
         : sessionServer.handleBotIdSuffix(sessionServer.getConfiguredToken())
@@ -2383,7 +2383,7 @@ async function main() {
             if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be ARYAN-X~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
         } else if (_ssFlag) {
             log('[ SESSION SERVER ] ARYAN_FORCE_SESSION_BOOTSTRAP is set but no SESSION_ID is configured — the flag has no effect.', 'yellow')
-        } else if (String(process.env.ARYAN_SESSION_SERVER_URL || '').trim()) {
+        } else if (String(process.env.TEDDY_SESSION_SERVER_URL || '').trim()) {
             log('[ SESSION SERVER ] Server URL set but no SESSION_ID configured.', 'yellow')
         }
     }
@@ -2724,7 +2724,7 @@ function startKeepAliveServer() {
     </div>
   </div>
   <div class="footer">
-    ⚡ Powered by <strong>Aryan Tech</strong> <span class="footer-brand">· ARYAN-X ULTRA</span>
+    ⚡ Powered by <strong>Teddy Tech</strong> <span class="footer-brand">· ARYAN-X ULTRA</span>
   </div>
   <div class="refresh-note">⟳ dashboard auto-refreshes every 10 seconds</div>
 </div>

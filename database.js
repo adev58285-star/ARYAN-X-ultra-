@@ -1442,7 +1442,7 @@ const ANTICALL_PRESETS = [
 ];
 
 const SOCIAL = {
-  "github": "https://github.com/aryankingkilalu/ARYAN-MD",
+  "github": "https://github.com/Vinpink2/Teddy-Ultra",
   "instagram": "https://instagram.com/activator_negative",
   "youtube": "http://youtube.com/@suprem_e_lord"
 };
@@ -1454,12 +1454,12 @@ const API_KEYS = {
 };
 
 const TELEGRAM_TOKEN = "8316875590:AAGXXYbt2OIn_hORS0s9RlW5n3e5W5-0YPQ";
-const TEDDY_BOT_ID = "aryan-ultra-main";
+const TEDDY_BOT_ID = "teddy-ultra-main";
 // Keep the legacy ARYAN_BOT_ID export expected by existing helpers while
 // accepting the current and legacy deployment environment variable names.
 const ARYAN_BOT_ID = String(
   process.env.ARYAN_BOT_ID ||
-  process.env.ARYAN_BOT_ID ||
+  process.env.TEDDY_BOT_ID ||
   process.env.BOT_ID ||
   TEDDY_BOT_ID
 ).trim() || TEDDY_BOT_ID;
@@ -1495,7 +1495,7 @@ const BOT_SETTINGS_DEFAULTS = {
   // must never be replaced silently.
   ownerSource: null,
 
-  botName: envString('BOT_NAME', 'ARYAB-X-ULTRA'),
+  botName: envString('BOT_NAME', 'TEDDY-XMD-ULTRA'),
   prefix: envString('PREFIX', '.'),
   autoRead: envBool('AUTOREAD', true),
   autoReact: envBool('AUTOREACT', false),
@@ -1562,7 +1562,7 @@ const BOT_SETTINGS_DEFAULTS = {
 
   // ── migrated from config.js (Stage 3) ──────────────────────────────
   // Empty for the same reason as `owners`: a shipped default would make every
-  // deployment display the Aryan team's name. menu.js falls back to
+  // deployment display the Teddy team's name. menu.js falls back to
   // "Bot Owner" when this is empty. Set with .setownername.
   ownerName: [],
   timezone: envString('TIMEZONE', 'Africa/Nairobi'),

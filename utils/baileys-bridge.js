@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const namespace = global.__ARYAN_BAILEYS__ || global.__ARYAN_BAILEYS__;
+const namespace = global.__TEDDY_BAILEYS__ || global.__ARYAN_BAILEYS__;
 
 if (!namespace) {
   throw new Error(
