@@ -11,7 +11,10 @@
 require('./utils/shutdown').enforceShutdownChain();
 
 // Official WhiskeySockets Baileys is ESM; initialize the shared bridge before loading modules that use it.
-global.__ARYAN_BAILEYS__ = await import('@whiskeysockets/baileys');
+const officialBaileys = await import('@whiskeysockets/baileys');
+global.__TEDDY_BAILEYS__ = officialBaileys;
+// Keep the previous global alias for compatibility with older modules/loaders.
+global.__ARYAN_BAILEYS__ = officialBaileys;
 
 // ─── Suppress pg SSL compatibility warning ──────────────────────────
 process.on('warning', (warning) => {
@@ -699,10 +702,12 @@ global.diskManager = diskManager
 
 // ─── Readline ─────────────────────────────────────────────────────────────────
 
-const rl = process.stdin.isTTY
-    ? readline.createInterface({ input: process.stdin, output: process.stdout })
+// Hosting panels (including Pterodactyl) often expose stdin as a pipe, not a TTY.
+// It is still interactive, so create readline whenever stdin is readable.
+const rl = process.stdin && process.stdin.readable
+    ? readline.createInterface({ input: process.stdin, output: process.stdout, terminal: !!process.stdout.isTTY })
     : null
-const question = (text) => rl
+const question = (text) => rl && !rl.closed
     ? new Promise(resolve => rl.question(text, resolve))
     : Promise.resolve('')
 
@@ -874,16 +879,18 @@ async function restoreSessionFromDB() {
 
 async function getLoginMethod() {
     const lastMethod = await getLastLoginMethod()
-    if (lastMethod && sessionExists()) {
+    // A leftover empty creds.json is not a linked session. Only skip the
+    // login prompt when a genuinely usable file session exists.
+    if (lastMethod && hasUsableFileSession()) {
         return lastMethod
     }
 
-    if (!sessionExists() && lastMethod) {
+    if (lastMethod && !hasUsableFileSession()) {
         clearLoginMethod()
     }
 
-    if (!process.stdin.isTTY) {
-        log('❌ No SESSION_ID found and no TTY available for interactive login.', 'red')
+    if (!rl) {
+        log('❌ No SESSION_ID found and stdin is unavailable. Enable console input or configure SESSION_ID.', 'red')
         process.exit(1)
     }
 
@@ -968,7 +975,7 @@ async function sendWelcomeMessage(sock) {
         const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net'
         const prefix = teddyDatabase.getBotSetting('prefix') === '' ? 'none' : (teddyDatabase.getBotSetting('prefix') || '.')
         const platform = detectPlatform()
-        const ownerName = (Array.isArray(aryanDatabase.getOwnerNames()) ? teddyDatabase.getOwnerNames()[0] : aryanDatabase.getOwnerNames()) || 'Bot Owner'
+        const ownerName = (Array.isArray(teddyDatabase.getOwnerNames()) ? teddyDatabase.getOwnerNames()[0] : teddyDatabase.getOwnerNames()) || 'Bot Owner'
 
         const connectedNumber = String(sock.user.id || '').split(':')[0].split('@')[0]
         const connectedTime = new Date().toLocaleString('en-GB', {
@@ -1229,7 +1236,7 @@ async function startTeddyxBot() {
     if (authStatsBeforeStart.pendingFileMigration && fs.existsSync(sessionDir)) {
         try {
             const finalized = await finalizePendingFileMigration(teddyDatabase._db, sessionDir, {
-                onMutation: (reason) => aryanDatabase.markDatabaseDirty(reason),
+                onMutation: (reason) => teddyDatabase.markDatabaseDirty(reason),
             })
             if (finalized.ok) {
                 log(`[ AUTH ] Finalized pending file-auth migration; session folder quarantined.`, 'green')
@@ -1239,8 +1246,8 @@ async function startTeddyxBot() {
             log('[ AUTH ] Continuing with the previously verified SQLite snapshot.', 'yellow')
         }
     }
-    const authValidation = await validateSQLiteAuth(aryanDatabase._db, {
-        onMutation: (reason) => aryanDatabase.markDatabaseDirty(reason),
+    const authValidation = await validateSQLiteAuth(teddyDatabase._db, {
+        onMutation: (reason) => teddyDatabase.markDatabaseDirty(reason),
     })
     if (authValidation.repairedLidMappings > 0) {
         const count = authValidation.repairedLidMappings
@@ -1339,6 +1346,7 @@ async function startTeddyxBot() {
         credsUpdateMigrationTimer.unref?.()
     }
 
+    let _pairingCodeRequested = false
     const sock = makeWASocket({
         version,
         logger: pino({ level: 'silent' }),
@@ -1419,19 +1427,28 @@ async function startTeddyxBot() {
     sock.botStore = store
     global.currentSock = sock
 
+    // Phone-number pairing: request the code as soon as the unauthenticated
+    // socket exists. Baileys requires requestPairingCode before QR/connection
+    // completion; waiting for a QR event can leave panel users with no code.
+    if (global.phoneNumber && !state.creds?.registered) {
+        _pairingCodeRequested = true
+        void requestPairingCode(sock).catch((error) => {
+            log(`[ PAIRING ] Pairing-code request failed: ${error.message}`, 'red', true)
+        })
+    }
+
     // Stealth mode: silences presence updates + read receipts when enabled.
     try { require('./utils/stealthMode').applyToSocket(sock) } catch (_) {}
 
     // ── Connection Updates ──────────────────────────────────────────────────────
-    let _pairingCodeRequested = false
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update
 
         // ── Pairing code flow: intercept QR and request a code instead ──────────
-        if (qr && global.phoneNumber && !_pairingCodeRequested) {
-            _pairingCodeRequested = true
-            await requestPairingCode(sock)
-        }
+        // Pairing codes are requested directly after socket creation below.
+        // Do not wait for a QR event: some Baileys versions/panel setups do not
+        // emit one when printQRInTerminal is disabled. Keep this listener for
+        // connection updates only.
 
         if (connection === 'close') {
             global.isBotConnected = false
@@ -2075,7 +2092,7 @@ if (groupInvites.length > 0) {
         await saveCreds()
         // Persist to database so session survives restarts without re-login
         saveSession(credsPath)
-        if (authState.source === 'sqlite') aryanDatabase.markDatabaseDirty('auth-creds')
+        if (authState.source === 'sqlite') teddyDatabase.markDatabaseDirty('auth-creds')
         // Wait briefly for Baileys to finish the write before migrating.
         scheduleCredsUpdateMigration()
     })
@@ -2249,7 +2266,7 @@ async function main() {
         configuredBotId = `aryan-ultra-main-tk-${handleBotId}`
         log(`[ BOT ID ] Session ID identity active — bot_id="${maskBotId(configuredBotId)}" (no PN needed).`, 'cyan')
     } else {
-        botIdSource = explicitBotIdSource || aryanDatabase.getOwners()?.[0]
+        botIdSource = explicitBotIdSource || teddyDatabase.getOwners()?.[0]
         configuredBotId = pgAdapter.buildBotId(botIdSource)
     }
     global.__BOT_ID_SOURCE__ = botIdSource || null
@@ -2332,12 +2349,12 @@ async function main() {
     const hasValidEnvSessionID = Boolean(
         envSessionID && SESSION_ID_PREFIX_RE.test(envSessionID)
     )
-    const sqliteAuthReady = hasVerifiedSQLiteAuth(aryanDatabase._db)
+    const sqliteAuthReady = hasVerifiedSQLiteAuth(teddyDatabase._db)
     const currentSessionFingerprint = hasValidEnvSessionID
         ? fingerprintSessionId(envSessionID)
         : null
     const storedSessionFingerprints = [
-        getSessionIdFingerprint(aryanDatabase._db),
+        getSessionIdFingerprint(teddyDatabase._db),
     ].filter(Boolean)
     const revokedSessionFingerprints = [
         getSessionIdRevokedFingerprint(teddyDatabase._db),

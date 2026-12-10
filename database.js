@@ -10,8 +10,8 @@ const path     = require('path');
 const fs       = require('fs');
 const { spawnSync } = require('child_process');
 const crypto   = require('crypto');
-const pgAdapter = require('./utils/teddyDb/pgAdapter');
-const mongoAdapter = require('./utils/teddyDb/mongoAdapter');
+const pgAdapter = require('./utils/aryanDb/pgAdapter');
+const mongoAdapter = require('./utils/aryanDb/mongoAdapter');
 
 const DB_DIR  = path.resolve(process.env.ARYAN_DB_DIR || path.join(__dirname, 'database'));
 const DB_FILE = path.resolve(process.env.ARYAN_DB_FILE || path.join(DB_DIR, 'aryan-ultra.db'));
@@ -1455,6 +1455,14 @@ const API_KEYS = {
 
 const TELEGRAM_TOKEN = "8316875590:AAGXXYbt2OIn_hORS0s9RlW5n3e5W5-0YPQ";
 const TEDDY_BOT_ID = "teddy-ultra-main";
+// Keep the legacy ARYAN_BOT_ID export expected by existing helpers while
+// accepting the current and legacy deployment environment variable names.
+const ARYAN_BOT_ID = String(
+  process.env.ARYAN_BOT_ID ||
+  process.env.TEDDY_BOT_ID ||
+  process.env.BOT_ID ||
+  TEDDY_BOT_ID
+).trim() || TEDDY_BOT_ID;
 const UPDATE_ZIP_URL = "https://github.com/supreme-Lord2/xjx/archive/refs/heads/main.zip";
 // single source of truth — config.js said 2.9.0 while package.json said 2.8.8
 const VERSION = require('./package.json').version;

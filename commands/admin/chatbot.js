@@ -24,7 +24,7 @@
  */
 
 'use strict';
-const { getOpenRouterApiKey } = require('../../utils/teddyDb/orap.js');
+const { getOpenRouterApiKey } = require('../../utils/aryanDb/orap.js');
 const fs = require('fs');
 const path = require('path');
 const axios = require('axios');

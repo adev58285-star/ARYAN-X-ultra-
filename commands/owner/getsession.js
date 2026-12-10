@@ -5,7 +5,7 @@
  * session mechanism.
  */
 
-const sessionServer = require('../../utils/teddyDb/sessionServer');
+const sessionServer = require('../../utils/aryanDb/sessionServer');
 
 module.exports = {
   name: 'getsession',

@@ -3,7 +3,7 @@ const database = require('../../database');
 const { loadCommands } = require('../../utils/commandLoader');
 const { sendButtons }  = require('gifted-btns');
 const { applyFont }    = require('../../utils/fontConverter');
-const { getSQLiteAuthStats } = require('../../utils/teddyDb/auth-state');
+const { getSQLiteAuthStats } = require('../../utils/aryanDb/auth-state');
 
 const botStartTime = Date.now() - Math.floor(process.uptime() * 1000);
 
