@@ -1442,7 +1442,7 @@ const ANTICALL_PRESETS = [
 ];
 
 const SOCIAL = {
-  "github": "https://github.com/Vinpink2/Teddy-Ultra",
+  "github": "https://github.com/aryankingkilalu/ARYAN-MD",
   "instagram": "https://instagram.com/activator_negative",
   "youtube": "http://youtube.com/@suprem_e_lord"
 };
