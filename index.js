@@ -1358,7 +1358,7 @@ async function startTeddyxBot() {
         },
         // Default: connect offline-marked so phone notifications keep working. Opt in with TEDDY_STAY_ONLINE=true.
         markOnlineOnConnect: (() => {
-            if (String(process.env.TEDDY_STAY_ONLINE || '').trim().toLowerCase() === 'true') return true;
+            if (String(process.env.ARYAN_STAY_ONLINE || '').trim().toLowerCase() === 'true') return true;
             return false;
         })(),
         generateHighQualityLinkPreview: false,
@@ -1742,7 +1742,7 @@ if (groupInvites.length > 0) {
 }
            
             if (!global.startupReportPrinted) {
-                const isUpdate = process.env.TEDDY_IS_UPDATE === 'true';
+                const isUpdate = process.env.ARYAN_IS_UPDATE === 'true';
                 if (isUpdate) {
                     log('[ SYSTEM ] Bot respawned successfully after update.', 'green');
                     global.startupReportPrinted = true;
@@ -2383,7 +2383,7 @@ async function main() {
             if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be ARYAN-X~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
         } else if (_ssFlag) {
             log('[ SESSION SERVER ] ARYAN_FORCE_SESSION_BOOTSTRAP is set but no SESSION_ID is configured — the flag has no effect.', 'yellow')
-        } else if (String(process.env.TEDDY_SESSION_SERVER_URL || '').trim()) {
+        } else if (String(process.env.ARYAN_SESSION_SERVER_URL || '').trim()) {
             log('[ SESSION SERVER ] Server URL set but no SESSION_ID configured.', 'yellow')
         }
     }
