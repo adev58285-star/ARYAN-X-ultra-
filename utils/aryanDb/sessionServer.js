@@ -1,9 +1,9 @@
 'use strict';
 
 /**
- * Session Server client — TEDDY-XMD~ Session IDs only.
+ * Session Server client — Aryan-x:~ Session IDs only.
  *
- * The Session Server mints handles of the form "TEDDY-XMD~<4-20 letters/digits>"
+ * The Session Server mints handles of the form "ARYAN-X~<4-20 letters/digits>"
  * (default 6) and serves the raw session blob at GET /session/<handle>.
  * The bot stores nothing server-side beyond the handle in SESSION_ID; the
  * blob is fetched on demand and restored into local SQLite.
@@ -17,7 +17,7 @@ try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 
 const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
-// Minted by the Session Server: "TEDDY-XMD~" + SESSION_ID_LENGTH (4-20, default 6).
+// Minted by the Session Server: "Aryan-x:~" + SESSION_ID_LENGTH (4-20, default 6).
 const HANDLE_PATTERN = /^ARYAN-X~[A-Za-z0-9]{4,20}$/i;
 const HANDLE_BODY_STRIP = /^ARYAN-X~/i;
 const AUTH_KEY_TYPES = [
@@ -50,7 +50,7 @@ const handleBody = (value) => String(value || '').trim().replace(HANDLE_BODY_STR
 function describeHandleProblem(value) {
   const raw = String(value || '').trim();
   if (!raw) return 'empty';
-  if (!/^TEDDY-XMD~/i.test(raw)) return 'missing TEDDY-XMD~ prefix (expected TEDDY-XMD~ + 4-20 letters/digits)';
+  if (!/^Aryan-x~/i.test(raw)) return 'missing Aryan-x~ prefix (expected TEDDY-XMD~ + 4-20 letters/digits)';
   const body = raw.slice(7);
   if (body.length < 4 || body.length > 20) return `bad length (${body.length} after ~, expected 4-20)`;
   if (!/^[A-Za-z0-9]+$/.test(body)) return 'bad charset (only letters/digits allowed after TEDDY-XMD~)';
@@ -111,7 +111,7 @@ async function authenticate({ db = null } = {}) {
   const token = getConfiguredToken();
   const serverUrl = getServerUrl();
   if (!isTeddyHandle(token)) {
-    throw new SessionServerError('No valid TEDDY-XMD~ Session ID configured in SESSION_ID');
+    throw new SessionServerError('No valid Aryan-X~ Session ID configured in SESSION_ID');
   }
   if (!serverUrl) throw new SessionServerError('Session Server URL is not configured');
 
