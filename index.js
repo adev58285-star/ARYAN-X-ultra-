@@ -812,28 +812,28 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// Only accepted format: ARYAN-X~ + 4-20 letters/digits. Legacy prefixes were retired.
+// Only accepted format: Aryan-x:~ + 4-20 letters/digits. Legacy prefixes were retired.
 
-// Session ID format: TEDDY-XMD~ + 4-20 letters/digits (minted by the Session Server).
-const SESSION_ID_PREFIX_RE = /^ARYAN-X~/i
-const LEGACY_SESSION_PREFIXES = ['ARYAN-X:~', 'Ultra-X:~', 'Aryan-Ultra:~', 'Aryan x::~', 'ultra-x:~', 'ARYAN-X-ULTRA:~']
+// Session ID format: Aryan-x:~ + 4-20 letters/digits (minted by the Session Server).
+const SESSION_ID_PREFIX_RE = /^Aryan-x:~/i
+const LEGACY_SESSION_PREFIXES = ['Aryan-x:~', 'Aryan-x:~', 'Aryan-x:~', 'Aryan x::~', 'Aryan-x:~', 'Aryan-x:~']
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
     if (sessionId && sessionId.trim() !== '') {
         if (LEGACY_SESSION_PREFIXES.some(p => sessionId.trim().startsWith(p))) {
             log(chalk.black.bgRedBright('[ERROR]: The raw-session SESSION_ID format was RETIRED.'), 'white')
-            log(chalk.white.bgRedBright('Your SESSION_ID is an old Ultra-X:~/ARYAN-X:~/Aryan-Ultra:~ base64 string.'), 'white')
+            log(chalk.white.bgRedBright('Your SESSION_ID is an old Aryan-x:~/Aryan-x:~/Aryan-x:~ base64 string.'), 'white')
             log(chalk.white.bgRedBright('These no longer work. Migrate now:'), 'white')
             log(chalk.white.bgRedBright(`  1. Pair at ${sessionServer.getServerUrl()}/pair`), 'white')
-            log(chalk.white.bgRedBright('  2. Set SESSION_ID to your new ARYAN-X~ Session ID'), 'white')
+            log(chalk.white.bgRedBright('  2. Set SESSION_ID to your new Aryan-x:~ Session ID'), 'white')
             log(chalk.white.bgRedBright('  3. Restart the bot. Exiting in 30 seconds...'), 'white')
             await delay(30000)
             process.exit(1)
         }
         if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
             log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
-            log(chalk.black.bgYellowBright('[SESSION ID] Must be a ARYAN-X~ Session ID (e.g. ARYAN-X~ab12cd).'), 'white')
+            log(chalk.black.bgYellowBright('[SESSION ID] Must be a Aryan-x:~ Session ID (e.g. Aryan-x:~ab12cd).'), 'white')
             log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
             await delay(20000)
             process.exit(1)
@@ -990,7 +990,7 @@ async function sendWelcomeMessage(sock) {
 ┃✦ *Status:* Online ✅
 ┃✦ *Platform:* ${platform.replace(/^[^A-Za-z0-9]+/, '')}
 ┃✦ *Number:* ${connectedNumber}
-┃✦ *Owner:* ${ownerName === 'Bot Owner' ? 'Teddy' : ownerName}
+┃✦ *Owner:* ${ownerName === 'Bot Owner' ? 'aryan' : ownerName}
 ┃✦ *Mode:* ${String(teddyDatabase.getBotMode?.() || teddyDatabase.getBotSetting('mode') || 'PUBLIC').toUpperCase()}
 ┃✦ *Time:* ${connectedTime}
 ┃✦ *Prefix:* ${prefix}
