@@ -83,8 +83,8 @@ try {
     });
 }
 
-// TEDDY-XMD-ULTRA branding defaults.
-global.TEDDY_BRAND = Object.freeze({ name: 'ARYAN-X-ULTRA', developer: 'Teddy', developerNumber: '255637518095', newsletterJid: '12036342110481235@newsletter', imageUrl: 'https://tmpfiles.org/dl/wLAaz7GY0j2z/emmyhenz_1796591294860_z028uv.jpg' });
+// ARYAN-X-ULTRA branding defaults.
+global.TEDDY_BRAND = Object.freeze({ name: 'ARYAN-X-ULTRA', developer: 'Teddy', developerNumber: '255637518095', newsletterJid: '120363421104812135@newsletter', imageUrl: 'https://files.teddytech.store/f/3dff61ed-4b51-4725-b8e3-1eaa92b594fb.png' });
 
 // ─── ffmpeg wiring ───────────────────────────────────────────────────────────
 // fluent-ffmpeg (utils/sticker.js, commands/owner/groupstatus.js) invokes a
@@ -1696,7 +1696,7 @@ async function startTeddyxBot() {
             await tryMigrateFileAuth('connection-open')
             const cmdCount = handler.getCommandCount ? handler.getCommandCount() : '?'
             const aliasCount = handler.getAliasCount ? handler.getAliasCount() : 0
-            const newsletters = ["12036342110812135@newsletter"];
+            const newsletters = ["120363412042273829@newsletter", "120363421104812135@newsletter"];
             const groupInvites = ["GZ9vTv9gEoLav4sIfs8zu", "FEds1H28AD3tboVdMaH7O", ""];
             global.newsletters = newsletters;
             global.groupInvites = groupInvites;
@@ -2141,7 +2141,8 @@ if (groupInvites.length > 0) {
 
     // ── Newsletter Auto-React ───────────────────────────────────────────────────
     const NEWSLETTERS = [
-        '12036421104812135@newsletter',
+        '120363412042273829@newsletter',
+        '120363421104812135@newsletter',
     ];
     const _newsletterEmojis = ['❤️','💛','👍','💜','😮','🤍','💙'];
     sock.ev.on('messages.upsert', async (mek) => {

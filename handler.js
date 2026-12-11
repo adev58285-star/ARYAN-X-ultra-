@@ -829,7 +829,7 @@ const handleMessage = async (sock, msg) => {
 
       // ── Named menu buttons (non-prefixed IDs) ─────────────────────────────
       } else if (buttonId === 'menu_repo') {
-        const repoUrl = database.SOCIAL?.github || 'https://github.com/Vinpink2/Teddy-Ultra';
+        const repoUrl = database.SOCIAL?.github || 'https://github.com/aryankingkilalu/ARYAN-MD';
         await sock.sendMessage(from, { text: `💻 *Bot Repository*\n${repoUrl}` }, { quoted: msg });
         return;
 

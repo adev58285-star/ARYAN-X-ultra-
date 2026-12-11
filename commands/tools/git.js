@@ -13,9 +13,10 @@ const axios = require('axios');
 const { sendButtons } = require('gifted-btns');
 const { applyFont } = require('../../utils/fontConverter');
 const database = require('../../database');
+const { getBrandImageBuffer } = require('../../utils/brandImage');
 
-const GITHUB_USER = 'Teddyxmd';
-const GITHUB_REPO = 'TEDDY-XMD';
+const GITHUB_USER = 'aryankingkilalu';
+const GITHUB_REPO = 'ARYAN-MD';
 const REPO_URL = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}`;
 const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -166,7 +167,7 @@ function listenForDownload(sock, originalMessage, chatId, sender, prefix, reques
                 responseType: 'stream',
                 timeout: DOWNLOAD_TIMEOUT_MS,
                 maxRedirects: 5,
-                headers: { 'User-Agent': 'TEDDY-XMD-ULTRA-GitHub-Command' },
+                headers: { 'User-Agent': 'ARYAN-X-ULTRA-GitHub-Command' },
             });
 
             await new Promise((resolve, reject) => {
@@ -242,7 +243,7 @@ module.exports = {
         if (!chatId) throw new Error('Could not determine the chat for the GitHub command.');
 
         const prefix = getSetting('prefix', '.');
-        const botName = getSetting('botName', 'TEDDY-XMD-ULTRA');
+        const botName = getSetting('botName', 'ARYAN-X-ULTRA');
         const sender = getResponseSender(message);
         const requestId = Date.now().toString();
 
@@ -252,7 +253,7 @@ module.exports = {
 
         try {
             const response = await axios.get(API_URL, {
-                headers: { 'User-Agent': 'TEDDY-XMD-ULTRA-GitHub-Command' },
+                headers: { 'User-Agent': 'ARYAN-X-ULTRA-GitHub-Command' },
                 timeout: REQUEST_TIMEOUT_MS,
             });
             const repo = response.data || {};
@@ -270,6 +271,13 @@ module.exports = {
             if (fs.existsSync(imagePath)) imageBuffer = await fs.promises.readFile(imagePath);
         } catch (error) {
             console.warn('[GitHub] Optional image could not be loaded:', error?.message || error);
+        }
+        if (!imageBuffer) {
+            try {
+                imageBuffer = await getBrandImageBuffer();
+            } catch (error) {
+                console.warn('[GitHub] Brand image could not be loaded:', error?.message || error);
+            }
         }
 
         await sendButtons(sock, chatId, {

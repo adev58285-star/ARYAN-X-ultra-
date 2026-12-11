@@ -11,7 +11,7 @@ const MENU_SETTINGS_FILE = path.join(__dirname, '../../data/menuSettings.json');
 
 // Create fake contact for enhanced replies
 function createFakeContact(msg) {
-    const botName = db.getBotSetting('botName') || 'TEDDY-XMD-ULTRA';
+    const botName = db.getBotSetting('botName') || 'ARYAN-X-ULTRA';
     const participantId = msg.key.participant || msg.key.remoteJid || '0';
     const cleanId = String(participantId).split(':')[0].split('@')[0] || '0';
 
@@ -20,7 +20,7 @@ function createFakeContact(msg) {
             participants: "0@s.whatsapp.net",
             remoteJid: "0@s.whatsapp.net",
             fromMe: false,
-            id: "TEDDY-XMD-ULTRA" + Math.random().toString(36).substring(2, 12).toUpperCase()
+            id: "ARYAN-X-ULTRA" + Math.random().toString(36).substring(2, 12).toUpperCase()
         },
         message: {
             contactMessage: {
@@ -117,7 +117,7 @@ const CATEGORY_LABELS = {
 
 function buildMenuText(categories, extra, totalCount, speed) {
   const prefix = db.getBotSetting('prefix');
-  const bot = db.getBotSetting('botName') || 'TEDDY-XMD-ULTRA-Ultra';
+  const bot = db.getBotSetting('botName') || 'ARYAN-X-ULTRA';
   const ownerName = (Array.isArray(db.getOwnerNames()) ? db.getOwnerNames()[0] : db.getOwnerNames()) || 'Bot Owner';
   const hostName = detectPlatform();
   const uptimeFormatted = formatUptime();
@@ -144,7 +144,7 @@ function buildMenuText(categories, extra, totalCount, speed) {
     if (db.getMenuSettings) show = { ...show, ...db.getMenuSettings() };
   } catch { /* keep defaults */ }
 
-  let menu =  `┏━━❐✧ *TEDDY-XMD ULTRA* ✧❐\n`;
+  let menu =  `┏━━❐✧ *ARYAN-X ULTRA* ✧❐\n`;
   menu += `┃✦ *Prefix:* ${prefix}\n`;
   menu += `┃✦ *Owner:* ${ownerName}\n`;
   menu += `┃✦ *Mode:* ${currentMode}\n`;
@@ -184,7 +184,7 @@ function buildMenuText(categories, extra, totalCount, speed) {
   return menu;
 }
 
-function getThumbnail() {
+async function getThumbnail() {
   // 1) Custom image stored in SQLite via .setmenuimage (source of truth)
   try {
     const db = require('../../database');
@@ -200,10 +200,20 @@ function getThumbnail() {
   // 2) Legacy file-based custom image
   const customPath = path.join(__dirname, '../../data/custom_menu.jpg');
   if (fs.existsSync(customPath)) {
-    try { return fs.readFileSync(customPath); } catch {}
+    try {
+      const buf = fs.readFileSync(customPath);
+      if (buf && buf.length) return buf;
+    } catch {}
   }
 
-  // 3) Bundled default images
+  // 3) ARYAN-X ULTRA default brand image (fetched/cached by utils/brandImage.js)
+  try {
+    const { getBrandImageBuffer } = require('../../utils/brandImage');
+    const brandBuf = await getBrandImageBuffer();
+    if (brandBuf && brandBuf.length) return brandBuf;
+  } catch (_) { /* fall through to bundled defaults */ }
+
+  // 4) Bundled default images (last-resort fallback)
   const defaults = [
     path.join(__dirname, '../../assets/menu1.jpg'),
     path.join(__dirname, '../../utils/bot_image.jpg'),
@@ -258,8 +268,8 @@ module.exports = {
       const speedMs = Date.now() - msgTimestamp;
 
       const menulist = buildMenuText(categories, extra, uniqueCount, speedMs);
-      const tylorkids = getThumbnail();
-      const botname = db.getBotSetting('botName') || 'TEDDY-XMD-ULTRA';
+      const tylorkids = await getThumbnail();
+      const botname = db.getBotSetting('botName') || 'ARYAN-X-ULTRA';
       const ownername = (Array.isArray(db.getOwnerNames()) ? db.getOwnerNames()[0] : db.getOwnerNames()) || 'Bot Owner';
       const plink = db.SOCIAL?.github || 'https://github.com';
       const chatId = extra.from;
