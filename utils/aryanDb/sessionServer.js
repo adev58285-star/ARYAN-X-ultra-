@@ -15,11 +15,11 @@ const zlib = require('zlib');
 let BufferJSON = null;
 try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 
-const DEFAULT_SESSION_SERVER_URL = 'https://teddyxmdpair-60b69f1c4cee.herokuapp.com';
+const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
 // Minted by the Session Server: "TEDDY-XMD~" + SESSION_ID_LENGTH (4-20, default 6).
-const HANDLE_PATTERN = /^TEDDY-XMD~[A-Za-z0-9]{4,20}$/i;
-const HANDLE_BODY_STRIP = /^TEDDY-XMD~/i;
+const HANDLE_PATTERN = /^ARYAN-X~[A-Za-z0-9]{4,20}$/i;
+const HANDLE_BODY_STRIP = /^ARYAN-X~/i;
 const AUTH_KEY_TYPES = [
   'app-state-sync-version', 'app-state-sync-key', 'sender-key-memory',
   'sender-key', 'identity-key', 'device-list', 'lid-mapping',
