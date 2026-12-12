@@ -3,7 +3,7 @@
 /**
  * Session Server client — Aryan-x:~ Session IDs only.
  *
- * The Session Server mints handles of the form "ARYAN-X~<4-20 letters/digits>"
+ * The Session Server mints handles of the form "Aryan-x:~<4-20 letters/digits>"
  * (default 6) and serves the raw session blob at GET /session/<handle>.
  * The bot stores nothing server-side beyond the handle in SESSION_ID; the
  * blob is fetched on demand and restored into local SQLite.
@@ -18,8 +18,8 @@ try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
 // Minted by the Session Server: "Aryan-x:~" + SESSION_ID_LENGTH (4-20, default 6).
-const HANDLE_PATTERN = /^ARYAN-X~[A-Za-z0-9]{4,20}$/i;
-const HANDLE_BODY_STRIP = /^ARYAN-X~/i;
+const HANDLE_PATTERN = /^Aryan-x:~[A-Za-z0-9]{4,20}$/i;
+const HANDLE_BODY_STRIP = /^Aryan-x:~/i;
 const AUTH_KEY_TYPES = [
   'app-state-sync-version', 'app-state-sync-key', 'sender-key-memory',
   'sender-key', 'identity-key', 'device-list', 'lid-mapping',
