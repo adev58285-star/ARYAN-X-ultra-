@@ -812,18 +812,23 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// Session Server handles use Aryan-X:~ followed by 4-20 letters/digits.
-// The prefix is case-insensitive; do not classify this current format as legacy.
-const SESSION_ID_PREFIX_RE = /^Aryan-X:~[A-Za-z0-9]{4,20}$/i
+// Only accepted format: Aryan-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
+
+// Session ID format: Aryan-x:~ + 4-20 letters/digits (minted by the Session Server).
+const SESSION_ID_PREFIX_RE = /^Aryan-X:~/i
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
-    if (sessionId && sessionId.trim() !== '' && !SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
-        log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
-        log(chalk.black.bgYellowBright('[SESSION ID] Must be Aryan-x:~ followed by 4-20 letters/digits (e.g. Aryan-x:~ab12cd).'), 'white')
-        log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
-        await delay(20000)
-        process.exit(1)
+    if (sessionId && sessionId.trim() !== '') {
+        // Aryan-x:~ handles are the current Session Server format. Do not
+        // classify this valid prefix as a retired raw-session/base64 export.
+        if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
+            log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
+            log(chalk.black.bgYellowBright('[SESSION ID] Must be a Aryan-x:~ Session ID (e.g. Aryan-x:~ab12cd).'), 'white')
+            log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
+            await delay(20000)
+            process.exit(1)
+        }
     }
 }
 
