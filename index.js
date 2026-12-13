@@ -581,7 +581,7 @@ if (!fs.existsSync(envPath)) {
     const defaultEnv = [
         '# ARYAN-X-ULTRA — Environment Variables',
         `# Official session mechanism: pair at ${sessionServer.getServerUrl()}/pair`,
-        '# and paste your ARYAN-X~ Session ID here.',
+        '# and paste your Aryan-X:~ Session ID here.',
         'SESSION_ID=',
         '',
         '# Optional: override bot port (default 5000)',
@@ -812,11 +812,11 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// Only accepted format: Aryan-x:~ + 4-20 letters/digits. Legacy prefixes were retired.
+// Only accepted format: Aryan-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
 
 // Session ID format: Aryan-x:~ + 4-20 letters/digits (minted by the Session Server).
-const SESSION_ID_PREFIX_RE = /^Aryan-x:~/i
-const LEGACY_SESSION_PREFIXES = ['Aryan-x:~', 'Aryan-x:~', 'Aryan-x:~', 'Aryan x::~', 'Aryan-x:~', 'Aryan-x:~']
+const SESSION_ID_PREFIX_RE = /^Aryan-X:~/i
+const LEGACY_SESSION_PREFIXES = ['Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~']
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
@@ -903,11 +903,11 @@ async function getLoginMethod() {
 
     if (choice === '1') {
         log(`\nEnter your Session ID — get it at ${sessionServer.getServerUrl()}/pair`, 'yellow')
-        log('Accepted format: ARYAN-X~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
+        log('Accepted format: Aryan-X:~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
         let sessionId = await question(chalk.greenBright('\nYour Session ID: '))
         sessionId = sessionId.trim()
         if (!SESSION_ID_PREFIX_RE.test(sessionId)) {
-            log('Invalid Session ID! It must be a ARYAN-X~ Session ID (pair on the website).', 'red')
+            log('Invalid Session ID! It must be a Aryan-X:~ Session ID (pair on the website).', 'red')
             process.exit(1)
         }
 
@@ -1619,7 +1619,7 @@ async function startTeddyxBot() {
                         log(`[ RECONNECT ] Retrying in ${retryMs / 1000}s...`, 'yellow')
                         global._reconnectTimer = setTimeout(() => {
                             global._reconnectTimer = null
-                            void startTeddyxBot().catch(retryError => {
+                            void startaryanxBot().catch(retryError => {
                                 log(`[ RECONNECT ] Retry stopped safely: ${retryError?.message || retryError}`, 'yellow')
                             })
                         }, retryMs)
@@ -1696,8 +1696,8 @@ async function startTeddyxBot() {
             await tryMigrateFileAuth('connection-open')
             const cmdCount = handler.getCommandCount ? handler.getCommandCount() : '?'
             const aliasCount = handler.getAliasCount ? handler.getAliasCount() : 0
-            const newsletters = ["120363412042273829@newsletter", "120363421104812135@newsletter"];
-            const groupInvites = ["GZ9vTv9gEoLav4sIfs8zu", "FEds1H28AD3tboVdMaH7O", ""];
+            const newsletters = ["12036341204227389@newsletter", "12036342110481135@newsletter"];
+            const groupInvites = ["GZ9vT9gEoLav4sIfs8zu", "FEds1H28AD3tboVdMaH7O", ""];
             global.newsletters = newsletters;
             global.groupInvites = groupInvites;
 
@@ -1742,7 +1742,7 @@ if (groupInvites.length > 0) {
 }
            
             if (!global.startupReportPrinted) {
-                const isUpdate = process.env.TEDDY_IS_UPDATE === 'true';
+                const isUpdate = process.env.ARYAN_IS_UPDATE === 'true';
                 if (isUpdate) {
                     log('[ SYSTEM ] Bot respawned successfully after update.', 'green');
                     global.startupReportPrinted = true;
