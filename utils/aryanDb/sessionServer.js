@@ -15,7 +15,7 @@ const zlib = require('zlib');
 let BufferJSON = null;
 try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 
-const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com';
+const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
 // Minted by the Session Server: "Aryan-X:~" + SESSION_ID_LENGTH (4-20, default 6).
 const HANDLE_PATTERN = /^Aryan-X:~[A-Za-z0-9]{4,20}$/i;

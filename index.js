@@ -812,32 +812,18 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// Only accepted format: Aryan-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
-
-// Session ID format: Aryan-x:~ + 4-20 letters/digits (minted by the Session Server).
-const SESSION_ID_PREFIX_RE = /^Aryan-X:~/i
-const LEGACY_SESSION_PREFIXES = ['Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~', 'Aryan-X:~']
+// Session Server handles use Aryan-X:~ followed by 4-20 letters/digits.
+// The prefix is case-insensitive; do not classify this current format as legacy.
+const SESSION_ID_PREFIX_RE = /^Aryan-X:~[A-Za-z0-9]{4,20}$/i
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
-    if (sessionId && sessionId.trim() !== '') {
-        if (LEGACY_SESSION_PREFIXES.some(p => sessionId.trim().startsWith(p))) {
-            log(chalk.black.bgRedBright('[ERROR]: The raw-session SESSION_ID format was RETIRED.'), 'white')
-            log(chalk.white.bgRedBright('Your SESSION_ID is an old Aryan-x:~/Aryan-x:~/Aryan-x:~ base64 string.'), 'white')
-            log(chalk.white.bgRedBright('These no longer work. Migrate now:'), 'white')
-            log(chalk.white.bgRedBright(`  1. Pair at ${sessionServer.getServerUrl()}/pair`), 'white')
-            log(chalk.white.bgRedBright('  2. Set SESSION_ID to your new Aryan-x:~ Session ID'), 'white')
-            log(chalk.white.bgRedBright('  3. Restart the bot. Exiting in 30 seconds...'), 'white')
-            await delay(30000)
-            process.exit(1)
-        }
-        if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
-            log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
-            log(chalk.black.bgYellowBright('[SESSION ID] Must be a Aryan-x:~ Session ID (e.g. Aryan-x:~ab12cd).'), 'white')
-            log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
-            await delay(20000)
-            process.exit(1)
-        }
+    if (sessionId && sessionId.trim() !== '' && !SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
+        log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
+        log(chalk.black.bgYellowBright('[SESSION ID] Must be Aryan-x:~ followed by 4-20 letters/digits (e.g. Aryan-x:~ab12cd).'), 'white')
+        log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
+        await delay(20000)
+        process.exit(1)
     }
 }
 
