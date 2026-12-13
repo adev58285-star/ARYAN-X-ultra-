@@ -16,7 +16,7 @@ let ready = false;
 let initializing = null;
 let lastError = null;
 
-const COLLECTION = 'teddyDb_mirror_records';
+const COLLECTION = 'aryanDb_mirror_records';
 
 function normalizeBotId(value) {
   const raw = String(value || '')
@@ -46,8 +46,8 @@ function buildBotId(pn, product = BOT_ID_PRODUCT) {
 
 let activeBotId = buildBotId(
   process.env.PN ||
-  process.env.TEDDY_PN ||
-  process.env.TEDDY_BOT_ID ||
+  process.env.ARYAN_PN ||
+  process.env.ARYAB_BOT_ID ||
   process.env.BOT_ID ||
   process.env.OWNER_NUMBER
 );

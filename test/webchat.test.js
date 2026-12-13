@@ -223,7 +223,7 @@ test('web chat UI', async (t) => {
     await t.test('login page is public', async () => {
         const r = await fetch(`${base}/login`);
         assert.equal(r.status, 200);
-        assert.ok((await r.text()).includes('TEDDY-XMD-ULTRA'));
+        assert.ok((await r.text()).includes('ARYAN-XMD-ULTRA'));
     });
 
     await t.test('login rejects a wrong password', async () => {
@@ -244,7 +244,7 @@ test('web chat UI', async (t) => {
         });
         assert.equal(r.status, 200);
         const setCookie = r.headers.get('set-cookie');
-        assert.ok(setCookie && setCookie.includes('teddy_web_session='), 'session cookie set');
+        assert.ok(setCookie && setCookie.includes('aryan_web_session='), 'session cookie set');
         cookie = setCookie.split(';')[0];
     });
 

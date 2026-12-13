@@ -170,7 +170,7 @@ const pgConfig = normalizePgConfig(connectionString);
 
 const nextPool = new Pool({
   connectionString: pgConfig.connectionString,
-  max: Number(process.env.TEDDY_PG_POOL_MAX) || 5,
+  max: Number(process.env.ARYAN_PG_POOL_MAX) || 5,
   idleTimeoutMillis: Number(process.env.TEDDY_PG_IDLE_TIMEOUT_MS) || 30000,
   connectionTimeoutMillis: Number(process.env.TEDDY_PG_CONNECTION_TIMEOUT_MS) || 5000,
   ssl: pgConfig.ssl,

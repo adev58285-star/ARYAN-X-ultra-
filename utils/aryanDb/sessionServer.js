@@ -1,9 +1,9 @@
 'use strict';
 
 /**
- * Session Server client — Aryan-X:~ Session IDs only.
+ * Session Server client — ARYAN-X~ Session IDs only.
  *
- * The Session Server mints handles of the form "Aryan-X:~<4-20 letters/digits>"
+ * The Session Server mints handles of the form "ARYAN-X~<4-20 letters/digits>"
  * (default 6) and serves the raw session blob at GET /session/<handle>.
  * The bot stores nothing server-side beyond the handle in SESSION_ID; the
  * blob is fetched on demand and restored into local SQLite.
@@ -17,9 +17,9 @@ try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 
 const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
-// Minted by the Session Server: "Aryan-X:~" + SESSION_ID_LENGTH (4-20, default 6).
-const HANDLE_PATTERN = /^Aryan-X:~[A-Za-z0-9]{4,20}$/i;
-const HANDLE_BODY_STRIP = /^Aryan-X:~/i;
+// Minted by the Session Server: "ARYAN-X~" + SESSION_ID_LENGTH (4-20, default 6).
+const HANDLE_PATTERN = /^ARYAN-X~[A-Za-z0-9]{4,20}$/i;
+const HANDLE_BODY_STRIP = /^ARYAN-X~/i;
 const AUTH_KEY_TYPES = [
   'app-state-sync-version', 'app-state-sync-key', 'sender-key-memory',
   'sender-key', 'identity-key', 'device-list', 'lid-mapping',
@@ -50,10 +50,10 @@ const handleBody = (value) => String(value || '').trim().replace(HANDLE_BODY_STR
 function describeHandleProblem(value) {
   const raw = String(value || '').trim();
   if (!raw) return 'empty';
-  if (!/^Aryan-X:~/i.test(raw)) return 'missing Aryan-X:~ prefix (expected Aryan-X:~ + 4-20 letters/digits)';
+  if (!/^ARYAN-X~/i.test(raw)) return 'missing ARYAN-X~ prefix (expected ARYAN-X~ + 4-20 letters/digits)';
   const body = raw.slice(9);
   if (body.length < 4 || body.length > 20) return `bad length (${body.length} after ~, expected 4-20)`;
-  if (!/^[A-Za-z0-9]+$/.test(body)) return 'bad charset (only letters/digits allowed after Aryan-X:~)';
+  if (!/^[A-Za-z0-9]+$/.test(body)) return 'bad charset (only letters/digits allowed after ARYAN-X~)';
   return 'valid (no problem detected)';
 }
 
@@ -111,7 +111,7 @@ async function authenticate({ db = null } = {}) {
   const token = getConfiguredToken();
   const serverUrl = getServerUrl();
   if (!isTeddyHandle(token)) {
-    throw new SessionServerError('No valid Aryan-X:~ Session ID configured in SESSION_ID');
+    throw new SessionServerError('No valid ARYAN-X~ Session ID configured in SESSION_ID');
   }
   if (!serverUrl) throw new SessionServerError('Session Server URL is not configured');
 
@@ -172,7 +172,7 @@ function restoreSnapshotIntoSQLite(db, snapshot) {
   return { credentialRows: snapshot.creds.length, keyRows: snapshot.keys.length, metaRows: snapshot.meta.length };
 }
 
-// ─── Aryan-X:~ handle restore (static blob) ───────────────────────────────────
+// ─── ARYAN-X~ handle restore (static blob) ───────────────────────────────────
 
 function parseAuthKeyFilename(name) {
   if (!name.endsWith('.json') || name === 'creds.json') return null;
@@ -213,7 +213,7 @@ function filesToSnapshot(files) {
 async function fetchAndRestoreSnapshot(db) {
   const handle = getConfiguredToken();
   if (!isTeddyHandle(handle)) {
-    throw new SessionServerError('No valid Aryan-X:~ Session ID configured in SESSION_ID');
+    throw new SessionServerError('No valid ARYAN-X~ Session ID configured in SESSION_ID');
   }
   const serverUrl = getServerUrl();
   let response;
