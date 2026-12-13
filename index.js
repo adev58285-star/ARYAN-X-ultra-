@@ -2160,13 +2160,13 @@ if (groupInvites.length > 0) {
 }
 
 // ─── Session ID Flow (additive) ───────────────────────────────────────────────
-// Activates when a ARYAN-X~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
+// Activates when a Aryan-X:~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
 
 async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady, forceBootstrap, usableFileSession }) {
     if (!sessionServer.isTeddyHandle(sessionId)) {
         const problem = sessionServer.describeHandleProblem(sessionId)
         log(chalk.black.bgYellowBright(`[ERROR]: Invalid Session ID (${problem}).`), 'white')
-        log(chalk.black.bgYellowBright('A Session ID looks like: ARYAN-X~ab12cd.'), 'white')
+        log(chalk.black.bgYellowBright('A Session ID looks like: Aryan-X:~ab12cd.'), 'white')
         await delay(10000)
         process.exit(1)
     }
@@ -2221,9 +2221,9 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 return
             }
             // A missing Session ID is a configuration error — retrying can never succeed.
-            if (/No valid ARYAN-X~ Session ID/.test(error.message || '')) {
+            if (/No valid for Aryan-X:~ Session ID/.test(error.message || '')) {
                 log('[ SESSION SERVER ] ❌ The Session ID is missing from the environment — this is a configuration error, not a network problem.', 'red', true)
-                log('[ SESSION SERVER ] Add SESSION_ID=<ARYAN-X~ Session ID> to .env or your host panel, then restart.', 'yellow')
+                log('[ SESSION SERVER ] Add SESSION_ID=<Aryan-X:~ Session ID> to .env or your host panel, then restart.', 'yellow')
                 checkEnvStatus()
                 return
             }
@@ -2232,7 +2232,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 // Server unreachable but local auth exists — never brick the deploy.
                 log(`[ SESSION SERVER ] Unreachable (${error.message}); falling back to the existing local auth${usableFileSession ? ' (file session)' : ' (mirror-restored, unproven)'}.`, 'yellow')
                 await saveLoginMethod('session')
-                await startTeddyxBot()
+                await startAryanxBot()
                 return
             }
             const waitSec = Math.min(15 * attempt, 300)
@@ -2372,10 +2372,10 @@ async function main() {
         const _ssValid = sessionServer.isTeddyHandle(_ssId)
         const _ssFlag = /^(1|true|yes|on)$/i.test(String(process.env.TEDDY_FORCE_SESSION_BOOTSTRAP || ''))
         if (_ssId) {
-            if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be ARYAN-X~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
+            if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be Aryan-X:~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
         } else if (_ssFlag) {
             log('[ SESSION SERVER ] ARYAN_FORCE_SESSION_BOOTSTRAP is set but no SESSION_ID is configured — the flag has no effect.', 'yellow')
-        } else if (String(process.env.TEDDY_SESSION_SERVER_URL || '').trim()) {
+        } else if (String(process.env.ARYAN_SESSION_SERVER_URL || '').trim()) {
             log('[ SESSION SERVER ] Server URL set but no SESSION_ID configured.', 'yellow')
         }
     }
@@ -2716,7 +2716,7 @@ function startKeepAliveServer() {
     </div>
   </div>
   <div class="footer">
-    ⚡ Powered by <strong>Teddy Tech</strong> <span class="footer-brand">· ARYAN-X ULTRA</span>
+    ⚡ Powered by <strong>Aryan Tech</strong> <span class="footer-brand">· ARYAN-X ULTRA</span>
   </div>
   <div class="refresh-note">⟳ dashboard auto-refreshes every 10 seconds</div>
 </div>
