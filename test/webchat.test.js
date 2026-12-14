@@ -244,7 +244,7 @@ test('web chat UI', async (t) => {
         });
         assert.equal(r.status, 200);
         const setCookie = r.headers.get('set-cookie');
-        assert.ok(setCookie && setCookie.includes('aryan_web_session='), 'session cookie set');
+        assert.ok(setCookie && setCookie.includes('teddy_web_session='), 'session cookie set');
         cookie = setCookie.split(';')[0];
     });
 

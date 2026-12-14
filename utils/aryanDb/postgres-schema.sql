@@ -1,4 +1,4 @@
--- Teddy X PostgreSQL mirror schema
+-- Aryan X PostgreSQL mirror schema
 --
 -- PostgreSQL is the primary durable store for bot settings when configured.
 -- Local SQLite remains the synchronous runtime cache and automatic fallback.
@@ -127,7 +127,7 @@ CREATE INDEX IF NOT EXISTS idx_chatbot_profiles_bot_user ON chatbot_profiles (bo
 
 -- The adapter calls this function to fill missing SQLite rows during startup.
 -- It deliberately returns payloads compatible with pgAdapter.restoreIntoSQLite.
-CREATE OR REPLACE FUNCTION teddy_restore_snapshot(requested_bot_id TEXT)
+CREATE OR REPLACE FUNCTION Aryan_restore_snapshot(requested_bot_id TEXT)
 RETURNS TABLE(table_name TEXT, payload JSONB)
 LANGUAGE sql
 STABLE
@@ -136,7 +136,7 @@ AS $$
          jsonb_build_object('key', key, 'value', value)
   FROM bot_configs
   WHERE bot_id = requested_bot_id
-    AND key <> '__teddy_encrypted_auth_backup_v1__'
+    AND key <> '__Aryan_encrypted_auth_backup_v1__'
 
   UNION ALL
   SELECT 'group_features'::TEXT,

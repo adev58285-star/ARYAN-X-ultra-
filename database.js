@@ -16,8 +16,8 @@ const mongoAdapter = require('./utils/aryanDb/mongoAdapter');
 const DB_DIR  = path.resolve(process.env.ARYAN_DB_DIR || path.join(__dirname, 'database'));
 const DB_FILE = path.resolve(process.env.ARYAN_DB_FILE || path.join(DB_DIR, 'aryan-ultra.db'));
 const DB_BACKUP_FILE = path.resolve(process.env.ARYAN_DB_BACKUP_FILE || path.join(DB_DIR, 'aryan-ultra.db.backup'));
-const DB_BACKUP_DEBOUNCE_MS = Number(process.env.ARYAN_DB_BACKUP_DEBOUNCE_MS) || 15 * 1000;
-const DB_BACKUP_INTERVAL_MS = Number(process.env.ARYAN_DB_BACKUP_INTERVAL_MS) || 15 * 60 * 1000;
+const DB_BACKUP_DEBOUNCE_MS = Number(process.env.TEDDY_DB_BACKUP_DEBOUNCE_MS) || 15 * 1000;
+const DB_BACKUP_INTERVAL_MS = Number(process.env.TEDDY_DB_BACKUP_INTERVAL_MS) || 15 * 60 * 1000;
 const DB_SCHEMA_VERSION = '6';
 const NATIVE_PROBE_CACHE_FILE = path.join(DB_DIR, '.native-sqlite-probe.json');
 
@@ -1340,7 +1340,7 @@ function serial(value) {
 // shadow the shipped value and freeze it at whatever it was on install day.
 // Never call setBotSetting() with any of these keys.
 //
-// telegramToken and apiKeys are shared credentials Aryan provides for users,
+// telegramToken and apiKeys are shared credentials Teddy provides for users,
 // not per-install secrets, so they live here rather than in the environment.
 // ══════════════════════════════════════════════════════════════════════════
 const MESSAGES = {
@@ -1454,15 +1454,15 @@ const API_KEYS = {
 };
 
 const TELEGRAM_TOKEN = "8316875590:AAGXXYbt2OIn_hORS0s9RlW5n3e5W5-0YPQ";
-const ARYAN_BOT_ID = "aryan-ultra-main";
+const TEDDY_BOT_ID = "teddy-ultra-main";
 // Keep the legacy ARYAN_BOT_ID export expected by existing helpers while
 // accepting the current and legacy deployment environment variable names.
 const ARYAN_BOT_ID = String(
   process.env.ARYAN_BOT_ID ||
-  process.env.ARYAN_BOT_ID ||
+  process.env.TEDDY_BOT_ID ||
   process.env.BOT_ID ||
-  ARYAN_BOT_ID
-).trim() || ARYAN_BOT_ID;
+  TEDDY_BOT_ID
+).trim() || TEDDY_BOT_ID;
 const UPDATE_ZIP_URL = "https://github.com/supreme-Lord2/xjx/archive/refs/heads/main.zip";
 // single source of truth — config.js said 2.9.0 while package.json said 2.8.8
 const VERSION = require('./package.json').version;
@@ -1562,7 +1562,7 @@ const BOT_SETTINGS_DEFAULTS = {
 
   // ── migrated from config.js (Stage 3) ──────────────────────────────
   // Empty for the same reason as `owners`: a shipped default would make every
-  // deployment display the Aryan team's name. menu.js falls back to
+  // deployment display the Teddy team's name. menu.js falls back to
   // "Bot Owner" when this is empty. Set with .setownername.
   ownerName: [],
   timezone: envString('TIMEZONE', 'Africa/Nairobi'),

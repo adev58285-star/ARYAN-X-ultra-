@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Optional MongoDB persistence for Teddy X.
+ * Optional MongoDB persistence for Aryan X.
  *
  * SQLite remains the live local database. MongoDB is a remote mirror/recovery
  * layer enabled only when MONGODB_URI (or MONGO_URL) exists. When the plain
@@ -16,7 +16,7 @@ let ready = false;
 let initializing = null;
 let lastError = null;
 
-const COLLECTION = 'aryanDb_mirror_records';
+const COLLECTION = 'teddyDb_mirror_records';
 
 function normalizeBotId(value) {
   const raw = String(value || '')
@@ -24,7 +24,7 @@ function normalizeBotId(value) {
     .split('@')[0]
     .split(':')[0];
   const normalized = raw.replace(/[^a-zA-Z0-9_.-]/g, '-').replace(/-+/g, '-');
-  return normalized || 'teddy-xmd-ultra-main';
+  return normalized || 'Aryan-xmd-ultra-main';
 }
 
 // Remote rows are partitioned by bot_id. Without a per-deployment component
@@ -35,7 +35,7 @@ function normalizeBotId(value) {
 // The separator must be '-' or '_': normalizeBotId() splits on ':' and '@' to
 // turn a JID into a bare number, which would silently discard everything after
 // the separator.
-const BOT_ID_PRODUCT = 'teddy-ultra-main';
+const BOT_ID_PRODUCT = 'aryan-ultra-main';
 
 function buildBotId(pn, product = BOT_ID_PRODUCT) {
   // Strip the JID parts before pulling digits, otherwise a device-scoped id
@@ -46,8 +46,8 @@ function buildBotId(pn, product = BOT_ID_PRODUCT) {
 
 let activeBotId = buildBotId(
   process.env.PN ||
-  process.env.ARYAN_PN ||
-  process.env.ARYAB_BOT_ID ||
+  process.env.TEDDY_PN ||
+  process.env.TEDDY_BOT_ID ||
   process.env.BOT_ID ||
   process.env.OWNER_NUMBER
 );

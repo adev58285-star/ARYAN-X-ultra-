@@ -1,5 +1,5 @@
 /**
- * SQLite-backed Baileys authentication for DYdy X.
+ * SQLite-backed Baileys authentication for Teddy X.
  *
  * The legacy `session` table remains untouched for compatibility. This module
  * stores the complete Baileys auth state separately in session_creds and
@@ -234,7 +234,7 @@ function copyToQuarantine(sessionDir) {
 }
 
 function defaultQuarantineRetentionDays() {
-  const raw = process.env.ARYAN_SESSION_QUARANTINE_RETENTION_DAYS;
+  const raw = process.env.TEDDY_SESSION_QUARANTINE_RETENTION_DAYS;
   // Keep one day by default. An explicit 0 disables age-based cleanup.
   if (raw === undefined || String(raw).trim() === '') return 1;
   const parsed = Number(raw);
@@ -242,7 +242,7 @@ function defaultQuarantineRetentionDays() {
 }
 
 function defaultQuarantineMaxCount() {
-  const raw = process.env.ARYAN_SESSION_QUARANTINE_MAX_COUNT;
+  const raw = process.env.TEDDY_SESSION_QUARANTINE_MAX_COUNT;
   // Keep a small rollback window even when many restarts happen in one day.
   if (raw === undefined || String(raw).trim() === '') return 3;
   const parsed = Number(raw);

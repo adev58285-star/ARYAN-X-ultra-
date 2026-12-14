@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Optional PostgreSQL persistence for Teddy X.
+ * Optional PostgreSQL persistence for Aryan X.
  *
  * PostgreSQL is the primary durable store for bot settings when DATABASE_URL
  * exists. Local SQLite remains the synchronous runtime cache/fallback. Every
@@ -20,7 +20,7 @@ try {
 }
 
 const SCHEMA_FILE = path.join(__dirname, 'postgres-schema.sql');
-const LEGACY_AUTH_RECORD_KEY = '__teddy_encrypted_auth_backup_v1__';
+const LEGACY_AUTH_RECORD_KEY = '__Aryan_encrypted_auth_backup_v1__';
 
 function normalizeBotId(value) {
   const raw = String(value || '')
@@ -28,7 +28,7 @@ function normalizeBotId(value) {
     .split('@')[0]
     .split(':')[0];
   const normalized = raw.replace(/[^a-zA-Z0-9_.-]/g, '-').replace(/-+/g, '-');
-  return normalized || 'teddy-xmd-ultra-main';
+  return normalized || 'aryan-xmd-ultra-main';
 }
 
 // Remote rows are partitioned by bot_id. Without a per-deployment component
@@ -39,7 +39,7 @@ function normalizeBotId(value) {
 // The separator must be '-' or '_': normalizeBotId() splits on ':' and '@' to
 // turn a JID into a bare number, which would silently discard everything after
 // the separator.
-const BOT_ID_PRODUCT = 'teddy-ultra-main';
+const BOT_ID_PRODUCT = 'aryan-ultra-main';
 
 function buildBotId(pn, product = BOT_ID_PRODUCT) {
   // Strip the JID parts before pulling digits, otherwise a device-scoped id
@@ -170,7 +170,7 @@ const pgConfig = normalizePgConfig(connectionString);
 
 const nextPool = new Pool({
   connectionString: pgConfig.connectionString,
-  max: Number(process.env.ARYAN_PG_POOL_MAX) || 5,
+  max: Number(process.env.TEDDY_PG_POOL_MAX) || 5,
   idleTimeoutMillis: Number(process.env.TEDDY_PG_IDLE_TIMEOUT_MS) || 30000,
   connectionTimeoutMillis: Number(process.env.TEDDY_PG_CONNECTION_TIMEOUT_MS) || 5000,
   ssl: pgConfig.ssl,

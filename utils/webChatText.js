@@ -1,5 +1,5 @@
 /**
- * TEDDY-XMD-ULTRA Ultra — Web Chat text/media helpers (utils/webChatText.js)
+ * ARYAN-XMD-ULTRA Ultra — Web Chat text/media helpers (utils/webChatText.js)
  *
  * Pure functions shared by the web chat server (webChat.js) and the
  * search/phonebook store (webChatStore.js). No I/O in here.

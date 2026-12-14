@@ -70,7 +70,7 @@ module.exports = Object.freeze({
     dialect: 'postgres',
     ssl: { require: true, rejectUnauthorized: false }
   } : {
-    url: './Aryan.db',
+    url: './teddy.db',
     dialect: 'sqlite',
     storage: './aryan.db'
   }

@@ -18,7 +18,7 @@ const MANAGED_KEYS = ['prefix', 'botName', 'timezone', 'menuStyle', 'fontStyle']
 
 const DEFAULTS = {
   prefix:    '.',
-  botName:   'TEDDY-XMD-ULTRA',
+  botName:   'ARYAN-XMD-ULTRA',
   timezone:  'Africa/Nairobi',
   menuStyle: '4',
   fontStyle: 'normal',
