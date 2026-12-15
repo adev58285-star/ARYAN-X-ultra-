@@ -1610,7 +1610,7 @@ async function startTeddyxBot() {
                         log(`[ RECONNECT ] Retrying in ${retryMs / 1000}s...`, 'yellow')
                         global._reconnectTimer = setTimeout(() => {
                             global._reconnectTimer = null
-                            void startaryanxBot().catch(retryError => {
+                            void startTeddyxBot().catch(retryError => {
                                 log(`[ RECONNECT ] Retry stopped safely: ${retryError?.message || retryError}`, 'yellow')
                             })
                         }, retryMs)
@@ -1657,7 +1657,7 @@ async function startTeddyxBot() {
                 if (pairedPn) {
                     const owners = teddyDatabase.getOwners()
                     if (!owners.length) {
-                        AryanDatabase.setOwners([pairedPn], 'auto')
+                        teddyDatabase.setOwners([pairedPn], 'auto')
                         log(`[ OWNER ] Claimed ${maskNumber(pairedPn)} from the paired account.`, 'green')
                     } else if (!owners.includes(pairedPn)) {
                         log(`[ OWNER ] Paired as ${maskNumber(pairedPn)} but owner is ${owners.map((o) => maskNumber(o)).join(', ')} `
@@ -1694,7 +1694,7 @@ async function startTeddyxBot() {
 
             // Resolve the startup join result before printing the report.
             let groupJoinLabel = 'Failed'
-groupJoinStatus = 'warning'
+let groupJoinStatus = 'warning'
 
 if (groupInvites.length > 0) {
     const joinResults = await Promise.allSettled(
@@ -2101,7 +2101,7 @@ if (groupInvites.length > 0) {
                     updatedAt: Date.now()
                 }
                 try {
-                    AryanDatabase.recordRuntimeTelemetry('presence', jid, {
+                    teddyDatabase.recordRuntimeTelemetry('presence', jid, {
                         chatId: id,
                         status: data.lastKnownPresence || 'unavailable',
                     })
@@ -2182,7 +2182,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
             rememberSessionIdFingerprint(fingerprint)
         }
         await saveLoginMethod('session')
-        await startAryanxBot()
+        await startTeddyxBot()
         return
     }
 
@@ -2211,7 +2211,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
             rememberSessionIdFingerprint(fingerprint)
             clearRevokedSessionIdFingerprint()
             await saveLoginMethod('session')
-            await startaryanxBot()
+            await startTeddyxBot()
             return
         } catch (error) {
             if (error.terminal) {
@@ -2232,7 +2232,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 // Server unreachable but local auth exists — never brick the deploy.
                 log(`[ SESSION SERVER ] Unreachable (${error.message}); falling back to the existing local auth${usableFileSession ? ' (file session)' : ' (mirror-restored, unproven)'}.`, 'yellow')
                 await saveLoginMethod('session')
-                await startAryanxBot()
+                await startTeddyxBot()
                 return
             }
             const waitSec = Math.min(15 * attempt, 300)
@@ -2451,7 +2451,7 @@ async function main() {
         clearRevokedSessionIdFingerprint()
         await saveLoginMethod('session')
         log('[ SESSION_ID ] Connecting...', 'cyan')
-        await startAryanxBot()
+        await startTeddyxBot()
         checkEnvStatus()
         return
     }
