@@ -18,8 +18,8 @@ try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
 // Minted by the Session Server: "ARYAN-X:~" + SESSION_ID_LENGTH (4-20, default 6).
-const HANDLE_PATTERN = /^ARYAN-X:~[A-Za-z0-9]{4,20}$/i;
-const HANDLE_BODY_STRIP = /^ARYAN-X:~/i;
+const HANDLE_PATTERN = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i;
+const HANDLE_BODY_STRIP = /^ARYAN-X:?~?:?/i;
 const AUTH_KEY_TYPES = [
   'app-state-sync-version', 'app-state-sync-key', 'sender-key-memory',
   'sender-key', 'identity-key', 'device-list', 'lid-mapping',
@@ -50,8 +50,9 @@ const handleBody = (value) => String(value || '').trim().replace(HANDLE_BODY_STR
 function describeHandleProblem(value) {
   const raw = String(value || '').trim();
   if (!raw) return 'empty';
-  if (!/^ARYAN-X:~/i.test(raw)) return 'missing ARYAN-X:~ prefix (expected ARYAN-X:~ + 4-20 letters/digits)';
-  const body = raw.slice(9);
+  const match = raw.match(/^ARYAN-X:?~?:?/i);
+  if (!match) return 'missing ARYAN-X:~ prefix (expected ARYAN-X:~ + 4-20 letters/digits)';
+  const body = raw.slice(match[0].length);
   if (body.length < 4 || body.length > 20) return `bad length (${body.length} after ~, expected 4-20)`;
   if (!/^[A-Za-z0-9]+$/.test(body)) return 'bad charset (only letters/digits allowed after ARYAN-X:~)';
   return 'valid (no problem detected)';
@@ -231,8 +232,13 @@ async function fetchAndRestoreSnapshot(db) {
   }
   // The server returns "<PREFIX><gzip base64 payload>" — drop the prefix.
   let blob = text;
-  const tilde = blob.indexOf('~');
-  if (tilde >= 0) blob = blob.slice(tilde + 1);
+  const prefixMatch = blob.match(/^ARYAN-X:?~?:?/i);
+  if (prefixMatch) {
+    blob = blob.slice(prefixMatch[0].length);
+  } else {
+    const tilde = blob.indexOf('~');
+    if (tilde >= 0) blob = blob.slice(tilde + 1);
+  }
   let creds;
   try {
     creds = JSON.parse(zlib.gunzipSync(Buffer.from(blob, 'base64')).toString('utf8'));

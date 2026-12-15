@@ -603,8 +603,11 @@ function readSessionIDFromEnv() {
         for (const line of lines) {
             const trimmed = line.trim()
             if (trimmed.startsWith('#') || !trimmed.startsWith('SESSION_ID=')) continue
-            // Everything after the first '=' is the value (keeps '=' inside base64)
-            const value = trimmed.slice('SESSION_ID='.length).trim()
+            // Everything after the first '=' is the value; strip accidental surrounding quotes/whitespace
+            let value = trimmed.slice('SESSION_ID='.length).trim()
+            if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+                value = value.slice(1, -1).trim()
+            }
             return value
         }
     } catch (e) {
@@ -815,7 +818,7 @@ function quarantineCurrentSessionForReplacement() {
 // Only accepted format: ARYAN-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
 
 // Session ID format: ARYAN-X:~ + 4-20 letters/digits (minted by the Session Server).
-const SESSION_ID_PREFIX_RE = /^ARYAN-X:~/i
+const SESSION_ID_PREFIX_RE = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
@@ -896,10 +899,10 @@ async function getLoginMethod() {
         log(`\nEnter your Session ID — get it at ${sessionServer.getServerUrl()}/pair`, 'yellow')
         log('Accepted format: ARYAN-X:~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
         let sessionId = await question(chalk.greenBright('\nYour Session ID: '))
-        sessionId = sessionId.trim()
+        sessionId = sessionId.trim().replace(/^['"]|['"]$/g, '').trim()
         if (!SESSION_ID_PREFIX_RE.test(sessionId)) {
-            log('Invalid Session ID! It must be a ARYAN-X:~ Session ID (pair on the website).', 'red')
-            process.exit(1)
+            log('Invalid Session ID! It must start with ARYAN-X:~ or ARYAN-X~ followed by 4-20 letters/digits.', 'red')
+            return getLoginMethod()
         }
 
         global.SESSION_ID = sessionId
@@ -1610,7 +1613,7 @@ async function startTeddyxBot() {
                         log(`[ RECONNECT ] Retrying in ${retryMs / 1000}s...`, 'yellow')
                         global._reconnectTimer = setTimeout(() => {
                             global._reconnectTimer = null
-                            void startTeddyxBot().catch(retryError => {
+                            void startaryanxBot().catch(retryError => {
                                 log(`[ RECONNECT ] Retry stopped safely: ${retryError?.message || retryError}`, 'yellow')
                             })
                         }, retryMs)
@@ -1657,7 +1660,7 @@ async function startTeddyxBot() {
                 if (pairedPn) {
                     const owners = teddyDatabase.getOwners()
                     if (!owners.length) {
-                        teddyDatabase.setOwners([pairedPn], 'auto')
+                        AryanDatabase.setOwners([pairedPn], 'auto')
                         log(`[ OWNER ] Claimed ${maskNumber(pairedPn)} from the paired account.`, 'green')
                     } else if (!owners.includes(pairedPn)) {
                         log(`[ OWNER ] Paired as ${maskNumber(pairedPn)} but owner is ${owners.map((o) => maskNumber(o)).join(', ')} `
@@ -1694,7 +1697,7 @@ async function startTeddyxBot() {
 
             // Resolve the startup join result before printing the report.
             let groupJoinLabel = 'Failed'
-let groupJoinStatus = 'warning'
+groupJoinStatus = 'warning'
 
 if (groupInvites.length > 0) {
     const joinResults = await Promise.allSettled(
@@ -2101,7 +2104,7 @@ if (groupInvites.length > 0) {
                     updatedAt: Date.now()
                 }
                 try {
-                    teddyDatabase.recordRuntimeTelemetry('presence', jid, {
+                    AryanDatabase.recordRuntimeTelemetry('presence', jid, {
                         chatId: id,
                         status: data.lastKnownPresence || 'unavailable',
                     })
@@ -2182,7 +2185,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
             rememberSessionIdFingerprint(fingerprint)
         }
         await saveLoginMethod('session')
-        await startTeddyxBot()
+        await startAryanxBot()
         return
     }
 
@@ -2211,7 +2214,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
             rememberSessionIdFingerprint(fingerprint)
             clearRevokedSessionIdFingerprint()
             await saveLoginMethod('session')
-            await startTeddyxBot()
+            await startaryanxBot()
             return
         } catch (error) {
             if (error.terminal) {
@@ -2232,7 +2235,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 // Server unreachable but local auth exists — never brick the deploy.
                 log(`[ SESSION SERVER ] Unreachable (${error.message}); falling back to the existing local auth${usableFileSession ? ' (file session)' : ' (mirror-restored, unproven)'}.`, 'yellow')
                 await saveLoginMethod('session')
-                await startTeddyxBot()
+                await startAryanxBot()
                 return
             }
             const waitSec = Math.min(15 * attempt, 300)
@@ -2451,7 +2454,7 @@ async function main() {
         clearRevokedSessionIdFingerprint()
         await saveLoginMethod('session')
         log('[ SESSION_ID ] Connecting...', 'cyan')
-        await startTeddyxBot()
+        await startAryanxBot()
         checkEnvStatus()
         return
     }
