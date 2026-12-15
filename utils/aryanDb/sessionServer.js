@@ -59,8 +59,13 @@ function describeHandleProblem(value) {
 }
 
 function getServerUrl() {
-  const override = String(process.env.TEDDY_SESSION_SERVER_URL || '').trim().replace(/\/+$/, '');
-  return override || DEFAULT_SESSION_SERVER_URL;
+  const override = String(
+    process.env.TEDDY_SESSION_SERVER_URL ||
+    process.env.SESSION_SERVER_URL ||
+    process.env.ARYAN_SESSION_SERVER_URL ||
+    ''
+  ).trim().replace(/\/+$/, '');
+  return override || DEFAULT_SESSION_SERVER_URL.replace(/\/+$/, '');
 }
 
 function getConfiguredToken() {

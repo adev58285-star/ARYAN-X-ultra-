@@ -2185,7 +2185,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
             rememberSessionIdFingerprint(fingerprint)
         }
         await saveLoginMethod('session')
-        await startAryanxBot()
+        await startTeddyxBot()
         return
     }
 
@@ -2214,14 +2214,15 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
             rememberSessionIdFingerprint(fingerprint)
             clearRevokedSessionIdFingerprint()
             await saveLoginMethod('session')
-            await startaryanxBot()
+            await startTeddyxBot()
             return
         } catch (error) {
             if (error.terminal) {
                 log(`[ SESSION SERVER ] ❌ ${error.code}: ${error.message}`, 'red', true)
-                log('[ SESSION SERVER ] This Session ID can no longer be used. Pair again on the website, update SESSION_ID, and restart.', 'yellow')
+                log('[ SESSION SERVER ] Check SESSION_ID / SESSION_SERVER_URL or pair again on the website, then restart.', 'yellow')
                 checkEnvStatus()
-                return
+                await delay(30000)
+                continue
             }
             // A missing Session ID is a configuration error — retrying can never succeed.
             if (/No valid for ARYAN-X:~ Session ID/.test(error.message || '')) {
@@ -2235,7 +2236,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 // Server unreachable but local auth exists — never brick the deploy.
                 log(`[ SESSION SERVER ] Unreachable (${error.message}); falling back to the existing local auth${usableFileSession ? ' (file session)' : ' (mirror-restored, unproven)'}.`, 'yellow')
                 await saveLoginMethod('session')
-                await startAryanxBot()
+                await startTeddyxBot()
                 return
             }
             const waitSec = Math.min(15 * attempt, 300)
@@ -2454,7 +2455,7 @@ async function main() {
         clearRevokedSessionIdFingerprint()
         await saveLoginMethod('session')
         log('[ SESSION_ID ] Connecting...', 'cyan')
-        await startAryanxBot()
+        await startTeddyxBot()
         checkEnvStatus()
         return
     }
