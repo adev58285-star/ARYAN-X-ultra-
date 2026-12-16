@@ -22,7 +22,7 @@ const AUTH_META = {
   sessionIdFingerprint: 'session_id_fingerprint',
   sessionIdRevokedFingerprint: 'session_id_revoked_fingerprint',
   // Provenance of the current auth state (v3.0.1+): 'session-server' |
-  // 'legacy-session-id' | 'mirror-restore' | 'mirror-restore-attempted' | null.
+  // 'mirror-restore' | null (pre-3.0.1 store or fresh local pairing).
   authSource: 'auth_source',
   // '1' once this store's auth has opened a real WhatsApp connection (or was
   // restored from the authoritative Session Server snapshot). Mirror-restored

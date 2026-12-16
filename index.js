@@ -581,8 +581,7 @@ if (!fs.existsSync(envPath)) {
     const defaultEnv = [
         '# ARYAN-X-ULTRA — Environment Variables',
         `# Official session mechanism: pair at ${sessionServer.getServerUrl()}/pair`,
-        '# New: ARYAN-X:~HANDLE (remote Session Server).',
-        '# Legacy: Aryan-x:~BASE64_DATA (local Base64 restore).',
+        '# and paste your ARYAN-X:~ Session ID here.',
         'SESSION_ID=',
         '',
         '# Optional: override bot port (default 5000)',
@@ -816,19 +815,20 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// New remote handles and legacy inline Base64 sessions are intentionally
-// case-sensitive because their prefixes select different restoration paths.
-const SESSION_ID_PREFIX_RE =
-    /^(?:ARYAN-X:~[A-Za-z0-9]{4,20}|Aryan-x:~[A-Za-z0-9+/_-]+={0,2})$/
+// Only accepted format: ARYAN-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
+
+// Session ID format: ARYAN-X:~ + 4-20 letters/digits (minted by the Session Server).
+const SESSION_ID_PREFIX_RE = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
     if (sessionId && sessionId.trim() !== '') {
-        if (!SESSION_ID_PREFIX_RE.test(sessionId.trim()) ||
-            sessionServer.getSessionFormat(sessionId.trim()) === 'invalid') {
+        // ARYAN-X:~ handles are the current Session Server format. Do not
+        // classify this valid prefix as a retired raw-session/base64 export.
+        if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
             log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
-            log(chalk.black.bgYellowBright('[SESSION ID] Use ARYAN-X:~ plus a 4-20 character handle, or Aryan-x:~ plus legacy Base64 data.'), 'white')
-            log(chalk.black.bgYellowBright(`Get a new handle at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
+            log(chalk.black.bgYellowBright('[SESSION ID] Must be a ARYAN-X:~ Session ID (e.g. ARYAN-X:~ab12cd).'), 'white')
+            log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
             await delay(20000)
             process.exit(1)
         }
@@ -841,10 +841,11 @@ async function downloadSessionData() {
     await fs.promises.mkdir(sessionDir, { recursive: true })
     if (!fs.existsSync(credsPath) && global.SESSION_ID) {
         const sid = global.SESSION_ID
-        // Both supported formats are restored through the shared SQLite
-        // bootstrap path, never written as a partial creds.json file.
-        if (sessionServer.getSessionFormat(sid) !== 'invalid') return
-        throw new Error('Unsupported SESSION_ID format')
+        // Session IDs restore through the Session Server flow only; the legacy raw-session download path was retired.
+        if (sessionServer.isTeddyHandle(sid)) return
+        log('[ SESSION ] The raw-session SESSION_ID download path was retired. '
+          + `Pair at ${sessionServer.getServerUrl()}/pair and use a ARYAN-X~ Session ID.`, 'red', true)
+        process.exit(1)
     }
 }
 
@@ -896,12 +897,11 @@ async function getLoginMethod() {
 
     if (choice === '1') {
         log(`\nEnter your Session ID — get it at ${sessionServer.getServerUrl()}/pair`, 'yellow')
-        log('Accepted: ARYAN-X:~xxxxxx (new) or Aryan-x:~BASE64_DATA (legacy)', 'yellow')
+        log('Accepted format: ARYAN-X:~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
         let sessionId = await question(chalk.greenBright('\nYour Session ID: '))
         sessionId = sessionId.trim().replace(/^['"]|['"]$/g, '').trim()
-        if (!SESSION_ID_PREFIX_RE.test(sessionId) ||
-            sessionServer.getSessionFormat(sessionId) === 'invalid') {
-            log('Invalid Session ID! Use ARYAN-X:~HANDLE or Aryan-x:~BASE64_DATA.', 'red')
+        if (!SESSION_ID_PREFIX_RE.test(sessionId)) {
+            log('Invalid Session ID! It must start with ARYAN-X:~ or ARYAN-X~ followed by 4-20 letters/digits.', 'red')
             return getLoginMethod()
         }
 
@@ -1280,9 +1280,7 @@ async function startTeddyxBot() {
     }
     const { state, saveCreds } = authState
     // Only a session-server restore triggers a warm start: keys regenerate after connecting, so first messages may be slow.
-    global._credsOnlyWarmStart = authState.source === 'sqlite' &&
-        authState.stats.totalKeys === 0 &&
-        ['session-server', 'legacy-session-id'].includes(getAuthSource(teddyDatabase._db))
+    global._credsOnlyWarmStart = authState.source === 'sqlite' && authState.stats.totalKeys === 0 && getAuthSource(teddyDatabase._db) === 'session-server'
     const authLine = `[ AUTH ] ${authState.source === 'sqlite' ? 'SQLite' : 'file'} auth active (${authState.stats.totalKeys} key rows).`
     if (global._credsOnlyWarmStart) {
         log(`${authLine} Creds-only restore — keys rebuild after connect (first messages slow ~2 min).`, 'cyan')
@@ -1486,13 +1484,12 @@ async function startTeddyxBot() {
                 log(chalk.white.bgRedBright(`💥 Disconnected [${statusCode}] — logged out. Clearing session...`), 'white')
                 // Remember only a hash so an expired SESSION_ID can't cause an endless relogin loop.
                 const configuredSessionId = process.env.SESSION_ID?.trim()
-                if (configuredSessionId && sessionServer.getSessionFormat(configuredSessionId) !== 'invalid') {
+                if (configuredSessionId && SESSION_ID_PREFIX_RE.test(configuredSessionId)) {
                     markSessionIdFingerprintRevoked(fingerprintSessionId(configuredSessionId))
                 }
                 // Only a genuine logout/ban marks the session revoked; a mirror-only restore stays re-fetchable on the next start.
-                if (['mirror-restore', 'mirror-restore-attempted'].includes(getAuthSource(teddyDatabase._db)) &&
-                    !isAuthConnectionVerified(teddyDatabase._db)) {
-                    log('[ AUTH MIRROR ] WhatsApp rejected the unverified mirror copy; keeping SESSION_ID available as fallback and not marking it revoked.', 'yellow')
+                if (getAuthSource(teddyDatabase._db) === 'mirror-restore' && !isAuthConnectionVerified(teddyDatabase._db)) {
+                    log('[ SESSION SERVER ] Local auth was only a mirror copy; NOT marking the session revoked — it will be re-fetched from the Session Server on the next start.', 'yellow')
                 } else {
                     sessionServer.revokeSession('whatsapp-logout').catch(() => {})
                 }
@@ -2165,46 +2162,18 @@ if (groupInvites.length > 0) {
     return sock
 }
 
-// ─── Session ID Flow ──────────────────────────────────────────────────────────
-// Both the new remote handle and legacy Base64 format restore into SQLite.
-// Verified local auth remains authoritative unless forced bootstrap is enabled.
+// ─── Session ID Flow (additive) ───────────────────────────────────────────────
+// Activates when a ARYAN-X:~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
 
 async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady, forceBootstrap, usableFileSession }) {
-    const sessionFormat = sessionServer.getSessionFormat(sessionId)
-    if (sessionFormat === 'invalid') {
+    if (!sessionServer.isTeddyHandle(sessionId)) {
         const problem = sessionServer.describeHandleProblem(sessionId)
         log(chalk.black.bgYellowBright(`[ERROR]: Invalid Session ID (${problem}).`), 'white')
-        log(chalk.black.bgYellowBright('Expected ARYAN-X:~HANDLE or Aryan-x:~BASE64_DATA.'), 'white')
+        log(chalk.black.bgYellowBright('A Session ID looks like: ARYAN-X:~ab12cd.'), 'white')
         await delay(10000)
         process.exit(1)
     }
-    // On Heroku, local SQLite disappears with a dyno replacement. If the
-    // latest auth mirror was restored from Postgres/Mongo, try that snapshot
-    // first: it contains the current rotating Signal keys, unlike the original
-    // pairing blob which may be older. If WhatsApp rejects it before opening,
-    // the logout path below falls back to the configured SESSION_ID source.
-    const restoredAuthSource = getAuthSource(teddyDatabase._db)
-    if (
-        sqliteAuthReady &&
-        !forceBootstrap &&
-        restoredAuthSource === 'mirror-restore' &&
-        !isAuthConnectionVerified(teddyDatabase._db)
-    ) {
-        log('[ AUTH MIRROR ] Trying the latest persisted WhatsApp auth snapshot before re-fetching the original Session ID.', 'cyan')
-        setAuthSource(teddyDatabase._db, 'mirror-restore-attempted')
-        teddyDatabase.markDatabaseDirty('auth-mirror-restore-attempted')
-        try { await teddyDatabase.createBackup?.() } catch (_) {}
-        await saveLoginMethod('session')
-        try {
-            await startTeddyxBot()
-            return
-        } catch (mirrorConnectError) {
-            log(`[ AUTH MIRROR ] Could not start from the persisted snapshot (${mirrorConnectError.message}); trying SESSION_ID fallback.`, 'yellow')
-        }
-    }
-
-    // Fast path — a locally verified connection exists: use SQLite and keep
-    // SESSION_ID only as the recovery source.
+    // Fast path — verified local auth exists: connect from SQLite, token kept only as recovery backup.
     if (sqliteAuthReady && !forceBootstrap && isLocallyVerifiedAuth(teddyDatabase._db)) {
         log('[ SESSION SERVER ] Verified local auth — connecting from SQLite; Session ID kept only as recovery backup.', 'green')
         // A missing stored fingerprint (fresh/mirror-restored store) is not a Session ID change.
@@ -2220,7 +2189,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
         return
     }
 
-    log(`[ SESSION ${sessionFormat.toUpperCase()} ] Session ID configured (redacted) — restoring authoritative authentication data…`, 'cyan')
+    log('[ SESSION SERVER ] Session ID configured (redacted) — fetching the authoritative session…', 'cyan')
 
     // Full bootstrap — no usable local auth (or a forced replace): fetch the encrypted session and restore it into SQLite.
     if (forceBootstrap && sessionExists()) {
@@ -2238,26 +2207,10 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
     while (!global._shutdownRequested) {
         try {
             const result = await sessionServer.fetchAndRestoreSnapshot(teddyDatabase._db)
-            log(`[ SESSION ${sessionFormat.toUpperCase()} ] ✅ Auth state restored (${result.keyRows} key rows). Connecting...`, 'green')
-            teddyDatabase.markDatabaseDirty('session-id-restore')
-            setAuthSource(teddyDatabase._db, sessionFormat === 'new' ? 'session-server' : 'legacy-session-id')
+            log(`[ SESSION SERVER ] ✅ Auth state restored (${result.keyRows} signal key rows). Connecting...`, 'green')
+            teddyDatabase.markDatabaseDirty('session-server-restore')
+            setAuthSource(teddyDatabase._db, 'session-server')
             setAuthConnectionVerified(teddyDatabase._db, true)
-
-            // Flush the first restored snapshot before opening the WhatsApp
-            // socket. Heroku's local filesystem is ephemeral; the external
-            // Postgres/Mongo mirror is the durable recovery copy.
-            try {
-                await teddyDatabase.createBackup?.()
-                const mirror = await teddyDatabase.flushRemoteAuthMirror?.('session-id-restore')
-                if (mirror && mirror.ok === false) {
-                    log(`[ AUTH PERSISTENCE ] Remote mirror not confirmed: ${mirror.error || mirror.skipped || 'unavailable'}.`, 'yellow')
-                } else if (mirror?.ok) {
-                    log('[ AUTH PERSISTENCE ] Session snapshot saved to the configured remote mirror.', 'green')
-                }
-            } catch (persistError) {
-                log(`[ AUTH PERSISTENCE ] Initial session flush failed: ${persistError.message}`, 'yellow')
-            }
-
             rememberSessionIdFingerprint(fingerprint)
             clearRevokedSessionIdFingerprint()
             await saveLoginMethod('session')
@@ -2272,9 +2225,9 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 continue
             }
             // A missing Session ID is a configuration error — retrying can never succeed.
-            if (/No valid .*Session ID configured|Invalid legacy session format|Invalid new ARYAN-X/i.test(error.message || '')) {
-                log('[ SESSION ID ] ❌ SESSION_ID is missing or invalid — this is a configuration error, not a network problem.', 'red', true)
-                log('[ SESSION ID ] Set SESSION_ID to ARYAN-X:~HANDLE or Aryan-x:~BASE64_DATA in .env or your host panel, then restart.', 'yellow')
+            if (/No valid for ARYAN-X:~ Session ID/.test(error.message || '')) {
+                log('[ SESSION SERVER ] ❌ The Session ID is missing from the environment — this is a configuration error, not a network problem.', 'red', true)
+                log('[ SESSION SERVER ] Add SESSION_ID=<ARYAN-X:~ Session ID> to .env or your host panel, then restart.', 'yellow')
                 checkEnvStatus()
                 return
             }
@@ -2301,7 +2254,7 @@ async function main() {
     const explicitBotIdSource = process.env.PN || process.env.TEDDY_PN ||
         process.env.ARYAN_BOT_ID || process.env.BOT_ID || process.env.OWNER_NUMBER
     const handleBotId = explicitBotIdSource ? null
-        : sessionServer.handleBotIdSuffix(sessionServer.getConfiguredSession())
+        : sessionServer.handleBotIdSuffix(sessionServer.getConfiguredToken())
     let botIdSource
     let configuredBotId
     if (handleBotId) {
@@ -2329,17 +2282,6 @@ async function main() {
         pgAdapter.init(),
         mongoAdapter.init(),
     ])
-
-    const durableAuthMirrorAvailable = Boolean(pgStatus.available || mongoStatus.available)
-    if (process.env.DYNO && !durableAuthMirrorAvailable) {
-        log('[ HEROKU STORAGE ] WARNING: no external Postgres/Mongo auth mirror is available. Heroku dyno files are temporary; the WhatsApp session may be lost after a dyno replacement/restart. Configure Heroku Postgres (DATABASE_URL) or MONGODB_URI.', 'red', true)
-    } else if (process.env.DYNO && durableAuthMirrorAvailable) {
-        log('[ HEROKU STORAGE ] Durable remote database is available for session recovery.', 'green')
-    }
-    if (process.env.P_SERVER_UUID && !durableAuthMirrorAvailable) {
-        log('[ PANEL STORAGE ] SQLite is stored under the bot directory. Ensure the panel server has a persistent volume/mount for the database/ folder; container rebuilds may otherwise erase it.', 'yellow')
-    }
-
     if (pgStatus.available) {
         const restored = await teddyDatabase.restoreFromPostgres()
         if (restored.restored > 0) {
@@ -2431,10 +2373,10 @@ async function main() {
     // Session ID input diagnostics — presence only, never raw values.
     {
         const _ssId = String(process.env.SESSION_ID || '').trim()
-        const _ssValid = sessionServer.getSessionFormat(_ssId) !== 'invalid'
+        const _ssValid = sessionServer.isTeddyHandle(_ssId)
         const _ssFlag = /^(1|true|yes|on)$/i.test(String(process.env.TEDDY_FORCE_SESSION_BOOTSTRAP || ''))
         if (_ssId) {
-            if (!_ssValid) log('[ SESSION ID ] SESSION_ID: INVALID FORMAT (use ARYAN-X:~HANDLE or Aryan-x:~BASE64_DATA — check quotes/spaces)', 'yellow')
+            if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be ARYAN-X:~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
         } else if (_ssFlag) {
             log('[ SESSION SERVER ] ARYAN_FORCE_SESSION_BOOTSTRAP is set but no SESSION_ID is configured — the flag has no effect.', 'yellow')
         } else if (String(process.env.ARYAN_SESSION_SERVER_URL || '').trim()) {
@@ -2443,13 +2385,13 @@ async function main() {
     }
 
     if (sessionIdRevoked) {
-        log('[ SESSION_ID ] This session was logged out by WhatsApp. Set a fresh ARYAN-X:~ handle or a valid Aryan-x:~ legacy session in SESSION_ID, then restart.', 'red', true)
+        log('[ SESSION_ID ] This session was logged out by WhatsApp. Add a fresh ARYAN-X~ Session ID as SESSION_ID, then restart.', 'red', true)
         checkEnvStatus()
         return
     }
 
     // A fingerprint mismatch is a warning, not permission to destroy a usable file session; TEDDY_FORCE_SESSION_BOOTSTRAP=true forces a replace.
-    if (hasValidEnvSessionID) {
+    if (sessionServer.isTeddyHandle(envSessionID)) {
         await connectViaSessionServer({
             sessionId: envSessionID,
             fingerprint: currentSessionFingerprint,
@@ -2580,7 +2522,7 @@ async function main() {
     log(chalk.black.bgYellowBright('[ LOGIN ] No SESSION_ID found and no stored session. Launching login menu...'), 'white')
     const loginMethod = await getLoginMethod()
     if (loginMethod === 'session') {
-        if (sessionServer.getSessionFormat(global.SESSION_ID) !== 'invalid') {
+        if (sessionServer.isTeddyHandle(global.SESSION_ID)) {
             await connectViaSessionServer({
                 sessionId: String(global.SESSION_ID).trim(),
                 fingerprint: fingerprintSessionId(String(global.SESSION_ID).trim()),

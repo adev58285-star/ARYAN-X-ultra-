@@ -1,6 +1,8 @@
 /**
  * GetSession Command - Owner only
- * Displays a masked status for either supported session format.
+ * Shows the Session ID status. Raw session export was RETIRED — the
+ * TEDDY-XMD~ Session ID (from the pairing page) is the single official
+ * session mechanism.
  */
 
 const sessionServer = require('../../utils/aryanDb/sessionServer');
@@ -18,48 +20,46 @@ module.exports = {
 
   async execute(sock, msg, args, extra) {
     try {
-      const sessionId = sessionServer.getConfiguredSession();
-      const format = sessionServer.getSessionFormat(sessionId);
+      // The Session ID already lives in the bot's environment; never print
+      // the raw value. Show a masked form plus a server reachability check.
+      if (sessionServer.isTokenModeActive()) {
+        const sessionId = sessionServer.getConfiguredToken();
+        const redacted = sessionId.slice(0, 8) + '…' + sessionId.slice(-4);
+        const fingerprint = sessionServer.sha256Hex(sessionId).slice(0, 8);
+        const status = sessionServer.getStatus();
 
-      if (format === 'invalid') {
-        return extra.reply(
-          '❌ *No valid SESSION_ID configured.*\n\n' +
-          `New format: ARYAN-X:~HANDLE\n` +
-          `Legacy format: Aryan-x:~BASE64_DATA\n\n` +
-          `New sessions can be created at ${sessionServer.getServerUrl()}/pair`
-        );
-      }
-
-      const redacted = format === 'new'
-        ? `${sessionId.slice(0, 9)}…${sessionId.slice(-3)}`
-        : `Aryan-x:~${sessionServer.sha256Hex(sessionServer.getLegacyPayload(sessionId)).slice(0, 8)}…`;
-
-      const status = sessionServer.getStatus();
-      let serverLine = '';
-
-      if (format === 'new') {
+        let serverLine = '';
         try {
           const res = await fetch(`${sessionServer.getServerUrl()}/health`, {
             signal: AbortSignal.timeout(5000),
           });
-          serverLine = res.ok
-            ? '\n📡 Session Server: reachable'
-            : `\n📡 Session Server: HTTP ${res.status}`;
+          serverLine = res.ok ? '\n📡 Server: reachable' : `\n📡 Server: HTTP ${res.status}`;
         } catch (error) {
-          serverLine = `\n📡 Session Server: unavailable (${error.message})`;
+          serverLine = `\n📡 Could not reach the session server: ${error.message}`;
         }
-      } else {
-        serverLine = '\n📡 Session Server: not used (legacy local Base64)';
+
+        return extra.reply(
+          `╭━━『 *Session ID (active)* 』━━╮\n\n` +
+          `🔑 Session ID: \`${redacted}\`\n` +
+          `🔖 Fingerprint: \`${fingerprint}\`\n` +
+          `🔗 Server: ${sessionServer.getServerUrl()}\n` +
+          `📡 Status: ${status.authenticated ? 'loaded (active)' : 'configured'}` +
+          `${serverLine}\n\n` +
+          `📋 The full Session ID is in your bot's environment\n` +
+          `(SESSION_ID).\n\n` +
+          `⚠️ Lost it or suspect a leak? Re-pair at\n` +
+          `${sessionServer.getServerUrl()}/pair and set the fresh Session ID.\n` +
+          `╰━━━━━━━━━━━━━━━━━━━━━━━━━━━╯`
+        );
       }
 
+      // ── No Session ID configured ─────────────────────────────────────────
       return extra.reply(
-        `╭━━『 *Session Status* 』━━╮\n\n` +
-        `🔑 Format: *${format === 'new' ? 'New remote handle' : 'Legacy Base64'}*\n` +
-        `🪪 Session: \`${redacted}\`\n` +
-        `📡 Local status: ${status.authenticated ? 'loaded' : 'configured'}` +
-        `${serverLine}\n\n` +
-        `SESSION_ID is read from your environment. The full value is never displayed.\n` +
-        `╰━━━━━━━━━━━━━━━━━━━━━━╯`
+        '❌ *No Session ID configured.*\n\n' +
+        `1️⃣ Pair at ${sessionServer.getServerUrl()}/pair\n` +
+        '2️⃣ Copy your TEDDY-XMD~ Session ID\n' +
+        "3️⃣ Set it as SESSION_ID in this bot's .env\n" +
+        '4️⃣ Restart the bot'
       );
     } catch (error) {
       console.log('GetSession command error:', error.message);
