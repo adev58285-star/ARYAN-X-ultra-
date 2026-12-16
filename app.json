@@ -25,7 +25,7 @@
   },
   "env": {
     "SESSION_ID": {
-      "description": "SESSION_ID",
+      "description": "New format: ARYAN-X:~HANDLE. Legacy format: Aryan-x:~BASE64_DATA. Keep the prefix capitalization exactly as shown.",
       "required": true,
       "value": ""
     },
@@ -77,7 +77,7 @@
     "AUTOREACTSTATUS_EMOJI": {
       "description": "Emoji pool for status reactions.",
       "required": false,
-      "value": "\ud83d\udc99"
+      "value": "💙"
     },
     "AUTOREACTSTATUS_RANDOM": {
       "description": "Randomize status reaction emoji: true or false.",

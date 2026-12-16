@@ -53,6 +53,9 @@ const REMOTE_SYNC_MAX_ROWS = Math.floor(positiveNumberEnv(
 const AUTH_MIRROR_DEBOUNCE_MS = Math.floor(positiveNumberEnv(
   'ARYAN_AUTH_MIRROR_DEBOUNCE_MS', 2000, { minimum: 500 }
 ));
+const AUTH_MIRROR_INTERVAL_MS = Math.floor(positiveNumberEnv(
+  'ARYAN_AUTH_MIRROR_INTERVAL_MS', 60 * 1000, { minimum: 10 * 1000 }
+));
 
 if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
 
@@ -208,6 +211,7 @@ let remoteSyncTimer = null;
 let remoteSyncRunning = false;
 let lastRemoteSync = null;
 let authMirrorTimer = null;
+let authMirrorInterval = null;
 let authMirrorRunning = null;
 let lastAuthMirror = null;
 let shuttingDown = false;
@@ -476,7 +480,14 @@ function getRemoteAuthMirrorStatus() {
 }
 
 async function mirrorRemoteAuthState(reason = 'scheduled') {
-  if (authMirrorRunning) return authMirrorRunning;
+  // If a previous mirror is still in flight, wait for it and then take a
+  // fresh snapshot. This prevents a newer auth mutation from being lost when
+  // its debounce fires while an older remote write is still running.
+  if (authMirrorRunning) {
+    await authMirrorRunning;
+    return mirrorRemoteAuthState(reason);
+  }
+
   if (!hasConfiguredRemoteAuthMirror()) {
     lastAuthMirror = { ok: false, skipped: 'remote-not-configured', reason, timestamp: Date.now() };
     return lastAuthMirror;
@@ -486,22 +497,52 @@ async function mirrorRemoteAuthState(reason = 'scheduled') {
     try {
       const snapshot = buildRemoteAuthSnapshot();
       if (!snapshot) {
-        lastAuthMirror = { ok: false, skipped: 'local-auth-not-verified', reason, timestamp: Date.now() };
+        lastAuthMirror = { ok: false, skipped: 'local-auth-not-verified-or-no-signal-keys', reason, timestamp: Date.now() };
         return lastAuthMirror;
       }
 
-      mirrorRemote('mirrorAuthState', snapshot);
+      const adapters = [
+        ['postgres', pgAdapter],
+        ['mongo', mongoAdapter],
+      ].filter(([, adapter]) => Boolean(adapter?.getStatus?.().configured));
+
+      const results = await Promise.all(adapters.map(async ([name, adapter]) => {
+        const status = adapter?.getStatus?.() || {};
+        if (!status.available || typeof adapter?.mirrorAuthState !== 'function') {
+          enqueueRemoteSync(name, 'mirrorAuthState', [snapshot], 'adapter-unavailable');
+          return { adapter: name, ok: false, error: 'adapter-unavailable' };
+        }
+
+        try {
+          const result = await adapter.mirrorAuthState(snapshot);
+          if (result === null || result === false) {
+            enqueueRemoteSync(name, 'mirrorAuthState', [snapshot], 'remote-operation-failed');
+            return { adapter: name, ok: false, error: 'remote-operation-failed' };
+          }
+          return { adapter: name, ok: true };
+        } catch (error) {
+          enqueueRemoteSync(name, 'mirrorAuthState', [snapshot], error?.message || 'remote-operation-error');
+          return { adapter: name, ok: false, error: error?.message || 'remote-operation-error' };
+        }
+      }));
+
+      const succeeded = results.filter((item) => item.ok);
+      const failed = results.filter((item) => !item.ok);
       lastAuthMirror = {
-        ok: true,
+        ok: succeeded.length > 0,
         reason,
         timestamp: Date.now(),
+        adapters: results,
+        succeeded: succeeded.map((item) => item.adapter),
+        failed: failed.map((item) => item.adapter),
         credentialRows: snapshot.sessionCreds.length,
         keyRows: snapshot.sessionKeys.length,
         metaRows: snapshot.sessionAuthMeta.length,
+        ...(succeeded.length === 0 ? { error: 'no-remote-adapter-confirmed-write' } : {}),
       };
       return lastAuthMirror;
     } catch (error) {
-      lastAuthMirror = { ok: false, reason, error: error.code || 'mirror-failed', timestamp: Date.now() };
+      lastAuthMirror = { ok: false, reason, error: error.code || error.message || 'mirror-failed', timestamp: Date.now() };
       return lastAuthMirror;
     } finally {
       authMirrorRunning = null;
@@ -1144,6 +1185,17 @@ async function initializeDatabase() {
   startDatabaseMaintenance();
   startRemoteSyncQueue();
 
+  // Periodic auth mirroring is a safety net for container/dyno restarts:
+  // debounce captures normal changes quickly, while this interval guarantees
+  // the latest verified snapshot is re-sent even if a debounce was coalesced.
+  if (authMirrorInterval) clearInterval(authMirrorInterval);
+  authMirrorInterval = setInterval(() => {
+    if (!shuttingDown && hasConfiguredRemoteAuthMirror()) {
+      void mirrorRemoteAuthState('periodic');
+    }
+  }, AUTH_MIRROR_INTERVAL_MS);
+  authMirrorInterval.unref?.();
+
   return db;
 }
 
@@ -1197,6 +1249,8 @@ async function flushBackup() {
   clearInterval(backupInterval);
   clearInterval(maintenanceTimer);
   clearInterval(remoteSyncTimer);
+  clearInterval(authMirrorInterval);
+  authMirrorInterval = null;
   if (dirtyRevision > backedUpRevision) {
     await createAtomicBackup('shutdown');
   }
@@ -2501,7 +2555,10 @@ async function shutdownDatabase() {
       if (pendingBotSettingWrites.size) {
         await Promise.allSettled([...pendingBotSettingWrites.values()]);
       }
-      await flushRemoteAuthMirror('shutdown');
+      const authMirrorResult = await flushRemoteAuthMirror('shutdown');
+      if (hasConfiguredRemoteAuthMirror() && authMirrorResult?.ok === false) {
+        console.warn(`[DB] ⚠️ Final auth mirror was not confirmed: ${authMirrorResult.error || authMirrorResult.skipped || 'unknown error'}`);
+      }
       await flushBackup();
     } finally {
       try { db?.close(); } catch (_) {}

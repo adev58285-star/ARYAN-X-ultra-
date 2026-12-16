@@ -105,10 +105,11 @@ function isNewSession(value) {
 function isLegacySession(value) {
   const raw = String(value || '').trim();
 
-  return (
-    raw.startsWith(LEGACY_PREFIX) &&
-    raw.length > LEGACY_PREFIX.length
-  );
+  if (!raw.startsWith(LEGACY_PREFIX)) return false;
+
+  const payload = raw.slice(LEGACY_PREFIX.length);
+  // Standard and URL-safe Base64, with optional trailing padding only.
+  return /^[A-Za-z0-9+/_-]+={0,2}$/.test(payload);
 }
 
 function getSessionFormat(value) {
@@ -202,9 +203,16 @@ function sha256Hex(value) {
 }
 
 function handleBotIdSuffix(value) {
-  if (!isNewSession(value)) return null;
-
-  return sha256Hex(handleBody(value)).slice(0, 12);
+  const format = getSessionFormat(value);
+  if (format === 'new') {
+    // Preserve the existing new-handle partition so deployments keep the
+    // same remote database identity after this update.
+    return sha256Hex(handleBody(value)).slice(0, 12);
+  }
+  if (format === 'legacy') {
+    return sha256Hex(getLegacyPayload(value)).slice(0, 12);
+  }
+  return null;
 }
 
 function reviveJSON(value) {
@@ -267,7 +275,14 @@ function decompressPayload(buffer) {
     buffer[0] === 0x1f &&
     buffer[1] === 0x8b
   ) {
-    return zlib.gunzipSync(buffer);
+    try {
+      return zlib.gunzipSync(buffer);
+    } catch (error) {
+      throw new SessionServerError(
+        `Invalid gzip-compressed session payload: ${error.message}`,
+        { code: 'invalid_session' }
+      );
+    }
   }
 
   // ZLIB header.
@@ -449,28 +464,35 @@ function validateSnapshot(payload) {
 // ─── Normalize Different Session Structures ───────────────────
 
 function payloadToSnapshot(payload) {
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload, BufferJSON?.reviver);
+    } catch (_) {
+      return null;
+    }
+  }
+
   if (!payload || typeof payload !== 'object') {
     return null;
   }
 
   // Already a database snapshot.
   const directSnapshot = validateSnapshot(payload);
-
   if (directSnapshot) return directSnapshot;
 
   // Wrapped snapshot.
   if (payload.snapshot) {
     const wrapped = validateSnapshot(payload.snapshot);
-
     if (wrapped) return wrapped;
   }
 
-  // Complete exported authentication files.
+  // Exported multi-file auth folder.
   const files =
     payload.files ||
     payload.authFiles ||
     payload.sessionFiles ||
-    payload;
+    payload.auth ||
+    null;
 
   if (
     files &&
@@ -480,41 +502,103 @@ function payloadToSnapshot(payload) {
     return filesToSnapshot(files);
   }
 
-  // Some older exports use { creds, keys }.
+  // Legacy shape: { creds: <creds object>, keys: { <type>: { <id>: <value> } } }
+  // Some exporters store keys as an array of { type, id, value } records.
   if (
     payload.creds &&
     typeof payload.creds === 'object' &&
     !Array.isArray(payload.creds)
   ) {
-    const authFiles = {
-      'creds.json': payload.creds
+    const now = Date.now();
+    const serializeStoredValue = (value) => {
+      if (typeof value === 'string') {
+        try {
+          JSON.parse(value, BufferJSON?.reviver);
+          return value;
+        } catch (_) {}
+      }
+      return JSON.stringify(canonicalAuthJson(value));
     };
+    const creds = [{
+      key: 'creds',
+      value: JSON.stringify(canonicalAuthJson(payload.creds)),
+      updated_at: now
+    }];
+    const keys = [];
 
-    if (
-      payload.keys &&
-      typeof payload.keys === 'object' &&
-      !Array.isArray(payload.keys)
-    ) {
-      for (const [name, value] of Object.entries(payload.keys)) {
-        authFiles[name.endsWith('.json') ? name : `${name}.json`] = value;
+    if (Array.isArray(payload.keys)) {
+      for (const row of payload.keys) {
+        if (
+          row &&
+          typeof row.type === 'string' &&
+          typeof row.id === 'string' &&
+          Object.prototype.hasOwnProperty.call(row, 'value')
+        ) {
+          keys.push({
+            type: row.type,
+            id: row.id,
+            value: serializeStoredValue(row.value),
+            updated_at: Number(row.updated_at || now)
+          });
+        }
+      }
+    } else if (payload.keys && typeof payload.keys === 'object') {
+      for (const [typeOrFilename, values] of Object.entries(payload.keys)) {
+        // File-export maps can already contain the original key filename.
+        if (typeOrFilename.endsWith('.json')) {
+          const parsed = parseAuthKeyFilename(typeOrFilename);
+          if (parsed && values && typeof values === 'object') {
+            keys.push({
+              type: parsed.type,
+              id: parsed.id,
+              value: JSON.stringify(canonicalAuthJson(values)),
+              updated_at: now
+            });
+          }
+          continue;
+        }
+
+        if (!AUTH_KEY_TYPES.includes(typeOrFilename) ||
+            !values || typeof values !== 'object') {
+          continue;
+        }
+
+        const entries = Array.isArray(values)
+          ? values.map((row) => [String(row?.id ?? ''), row?.value])
+          : Object.entries(values);
+
+        for (const [id, value] of entries) {
+          if (!id || !value || typeof value !== 'object') continue;
+          keys.push({
+            type: typeOrFilename,
+            id,
+            value: JSON.stringify(canonicalAuthJson(value)),
+            updated_at: now
+          });
+        }
       }
     }
 
-    return filesToSnapshot(authFiles);
+    return {
+      creds,
+      keys,
+      meta: [
+        { key: 'status', value: 'verified' },
+        { key: 'source', value: 'ARYAN-X-legacy-session' }
+      ]
+    };
   }
 
-  // Credentials-only export.
-  // This restores credentials but cannot recreate missing signal keys.
+  // Direct raw creds.json contents (older SESSION_ID exports).
   if (
     !Array.isArray(payload) &&
     typeof payload === 'object' &&
     !payload.sessionCreds &&
+    !payload.sessionKeys &&
     !payload.creds &&
     !payload['creds.json']
   ) {
-    return filesToSnapshot({
-      'creds.json': payload
-    });
+    return filesToSnapshot({ 'creds.json': payload });
   }
 
   return null;
@@ -589,6 +673,21 @@ function restoreSnapshotIntoSQLite(db, inputSnapshot) {
 
     for (const row of snapshot.meta) {
       insertMeta.run(row.key, row.value);
+    }
+
+    // Populate the same migration counters used by the native file-to-SQLite
+    // importer. They are diagnostic/audit values, but allow startup validation
+    // to verify that imported Signal key types are complete.
+    const metaKeys = new Set(snapshot.meta.map((row) => row.key));
+    const defaults = [
+      ['source_key_files', String(snapshot.keys.length)],
+      ['database_key_rows', String(snapshot.keys.length)],
+      ['source_json_files', String(snapshot.creds.length + snapshot.keys.length)],
+      ['pending_file_migration', '0'],
+      ['migrated_at', String(now)]
+    ];
+    for (const [key, value] of defaults) {
+      if (!metaKeys.has(key)) insertMeta.run(key, value);
     }
   });
 
@@ -684,7 +783,7 @@ async function fetchAndRestoreNewSession(db) {
       'This Session ID is unknown or unavailable',
       {
         status,
-        code: status === 404
+        code: [401, 403, 404].includes(status)
           ? 'session_revoked'
           : 'request_failed'
       }
@@ -889,6 +988,7 @@ module.exports = {
   getServerUrl,
   getConfiguredToken,
   getConfiguredSession,
+  getLegacyPayload,
 
   isTokenModeActive,
   markOfflineMode,
