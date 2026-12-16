@@ -1442,7 +1442,7 @@ const ANTICALL_PRESETS = [
 ];
 
 const SOCIAL = {
-  "github": "https://github.com/aryankingkilalu/ARYAN-MD",
+  "github": "https://github.com/aryankingkilalu/Ultra-pair-x2",
   "instagram": "https://instagram.com/activator_negative",
   "youtube": "http://youtube.com/@suprem_e_lord"
 };

@@ -38,7 +38,7 @@ module.exports = {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🔗 GitHub Repo',
-                        url: database.SOCIAL?.github || 'https://github.com/aryankingkilalu/ARYAN-MD'
+                        url: database.SOCIAL?.github || 'https://github.com/aryankingkilalu/Ultra-pair-x2'
                     })
                 }
             ];

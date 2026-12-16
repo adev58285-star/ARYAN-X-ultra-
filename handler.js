@@ -829,7 +829,7 @@ const handleMessage = async (sock, msg) => {
 
       // ── Named menu buttons (non-prefixed IDs) ─────────────────────────────
       } else if (buttonId === 'menu_repo') {
-        const repoUrl = database.SOCIAL?.github || 'https://github.com/aryankingkilalu/ARYAN-MD';
+        const repoUrl = database.SOCIAL?.github || 'https://github.com/aryankingkilalu/Ultra-pair-x2';
         await sock.sendMessage(from, { text: `💻 *Bot Repository*\n${repoUrl}` }, { quoted: msg });
         return;
 
