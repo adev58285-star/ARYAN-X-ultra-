@@ -1,7 +1,7 @@
 {
   "name": "aryan-x-ultra",
   "version": "3.0.0",
-  "description": "ARYAN-X-ULTRA WhatsApp automation bot by Aryan",
+  "description": "ARYAN-X ULTRA WhatsApp Bot",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {

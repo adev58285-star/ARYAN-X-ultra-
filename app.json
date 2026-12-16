@@ -1,6 +1,6 @@
 {
-  "name": "Aryan X Ultra",
-  "description": "Aryan X Ultra - WhatsApp MD Multi-Device Bot powered by Aryan tech",
+  "name": "ARYAN-X ULTRA",
+  "description": "ARYAN-X ULTRA WhatsApp Bot",
   "repository": "https://github.com/aryankingkilalu/Ultra-pair-x2",
   "logo": "",
   "keywords": [
@@ -25,7 +25,7 @@
   },
   "env": {
     "SESSION_ID": {
-      "description": "SESSION_ID",
+      "description": "ARYAN-X:~ session ID",
       "required": true,
       "value": ""
     },

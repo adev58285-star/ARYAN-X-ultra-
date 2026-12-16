@@ -1504,6 +1504,20 @@ const handleGroupUpdate = async (sock, update) => {
       }
     }
 
+    // ── AntiLeft (auto re-add on voluntary leave) ────────────────────────
+    if (action === 'remove' || action === 'leave') {
+      try {
+        const antileftCmd = commands.get('antileft') || require('./commands/admin/antileft');
+        if (antileftCmd?.handleParticipantLeave) {
+          for (const participant of participants || []) {
+            await antileftCmd.handleParticipantLeave(sock, id, participant, actor);
+          }
+        }
+      } catch (e) {
+        console.error('[handleGroupUpdate] antileft error:', e.message);
+      }
+    }
+
     const groupSettings = database.getGroupSettings(id);
 
     if (!groupSettings.welcome && !groupSettings.goodbye) return;

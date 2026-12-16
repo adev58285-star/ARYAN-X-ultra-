@@ -892,7 +892,9 @@ async function openDatabase() {
 
     } catch (error) {
       console.error(`[DB] sql.js fallback failed: ${error.message}`);
-      throw new Error(`sql.js fallback could not start: ${error.message}`);
+      console.warn('[DB] Falling back to lightweight in-memory store because sql.js is unavailable.');
+      dbDriver = 'memory-fallback';
+      if (!globalThis.__aryanMemDb) globalThis.__aryanMemDb = new Map();
     }
   }
 
