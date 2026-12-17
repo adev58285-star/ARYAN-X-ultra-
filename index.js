@@ -253,7 +253,7 @@ function log(message, color = 'cyan', isError = false) {
     const firstLine = clean.split(/\r?\n/, 1)[0].replace(/\s+/g, ' ').trim();
     const text = firstLine.length > 120 ? `${firstLine.slice(0, 117)}...` : firstLine;
     const paint = chalk[color] || chalk.white;
-    const output = `${chalk.blue.bold('[ TEDDYX ULTRA ]')} ${paint(text)}`;
+    const output = `${chalk.blue.bold('[ ARYANX ULTRA ]')} ${paint(text)}`;
     if (isError) console.error(output);
     else console.log(output);
 }
@@ -624,7 +624,7 @@ function printStartupReport(data = {}) {
     const lines = [
         `┌${'─'.repeat(48- 2)}┐`,
         `┃${chalk.cyan('┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓').padEnd(10 - 1)}┃`,
-        `┃${chalk.white.bold('        🤖 TEDDY X (•ˇ_ˇ•) ULTRA STARTING...').padEnd(66 - 1)}┃`,
+        `┃${chalk.white.bold('        🤖 ARYAN X (•ˇ_ˇ•) ULTRA STARTING...').padEnd(66 - 1)}┃`,
         `┃${chalk.cyan('┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛').padEnd(10 - 1)}┃`,
         `├${'─'.repeat(48 - 2)}┤`,
         startupHeading('SYSTEM'),
@@ -782,7 +782,7 @@ const envPath = path.join(process.cwd(), '.env')
 
 if (!fs.existsSync(envPath)) {
     const defaultEnv = [
-        '# TEDDY-XMD-ULTRA — Environment Variables',
+        '# ARYAN-XMD-ULTRA — Environment Variables',
         `# Official session mechanism: pair at ${teddyAuth.SERVER_URL}/pair`,
         '# and paste your TEDDY-XMD~ Session ID here.',
         'SESSION_ID=',
@@ -992,7 +992,7 @@ async function resolveLoginMethod() {
 
         if (answer === '1') {
             log('Enter your Session ID ', 'yellow')
-            log('Accepted formats: TEDDY-XMD~tQh..., TEDDY-XMD-ULTRA~tQh..., ULTRA-X~tQh...', 'yellow')
+            log('Accepted formats: TEDDY-XMD~tQh..., ARYAN-XMD-ULTRA~tQh..., ULTRA-X~tQh...', 'yellow')
             const sessionId = String(await question(chalk.greenBright('Your Session ID: '))).trim()
             if (!SESSION_ID_PREFIX_RE.test(sessionId)) {
                 log('Invalid Session ID! Use TEDDY-XMD~, TEDDY-XMD-ULTRA~, or ULTRA-X~ (pair on the website).', 'red')
@@ -1109,7 +1109,7 @@ function cleanupExpiredSessionQuarantines(source = 'startup') {
     return { removed }
 }
 
-const SESSION_ID_PREFIX_RE = /^(?:TEDDY-XMD-ULTRA|TEDDY-XMD|ULTRA-X)~/i
+const SESSION_ID_PREFIX_RE = /^(?:ARYAN-XMD-ULTRA|TEDDY-XMD|ULTRA-X)~/i
 const LEGACY_SESSION_PREFIXES = ['TEDDY-MD:~', 'Ultra-X:~', 'Teddy-Ultra:~', 'Teddy::~', 'ultra-x:~', 'Teddy-X:~']
 
 // Validate and migrate the current session format.
@@ -1228,7 +1228,7 @@ while keys rebuild. Then: instant ⚡`
         await sendButtons(sock, botJid, {
             image: { url: WELCOME_IMAGE_URL },
             text: outgoingText,
-            footer: 'Powered by Teddy',
+            footer: 'Powered by Aryan',
             mentions: [botJid],
             buttons: [
                 ctaUrl('👥 JOIN GROUP', WELCOME_GROUP_URL),
@@ -1273,7 +1273,7 @@ function showConnectionError(error, statusCode = getConnectionErrorStatus(error)
     }
 
     const redact = (value) => String(value ?? '')
-        .replace(/(?:TEDDY-XMD-ULTRA|TEDDY-XMD|ULTRA-X)~[A-Za-z0-9]{4,20}/gi, '[SESSION_ID redacted]')
+        .replace(/(?:ARYAN-XMD-ULTRA|TEDDY-XMD|ULTRA-X)~[A-Za-z0-9]{4,20}/gi, '[SESSION_ID redacted]')
         .replace(/\b\d{7,15}\b/g, '[redacted number]')
     const output = error.output || error.cause?.output || {}
     const payload = output.payload || error.response?.data || {}
@@ -1515,7 +1515,7 @@ function attachTeddyConnectionHandler(sock, state) {
 
             teddyAuth.noteConnectionOpen()
             global._teddyReconnects = 0
-            teddyAuth.printLog('success', 'TEDDY-XMD-ULTRA connected successfully!')
+            teddyAuth.printLog('success', 'ARYAN-XMD-ULTRA connected successfully!')
             global.botState = 'connected'
             global.connectedAt = Date.now()
             replayDrain.markConnectionOpen()
@@ -2452,7 +2452,7 @@ async function connectSocket() {
                         const dayz = moment(Date.now()).tz(tz).locale('en').format('dddd')
                         const timez = moment(Date.now()).tz(tz).locale('en').format('HH:mm:ss z')
                         const datez = moment(Date.now()).tz(tz).format('DD/MM/YYYY')
-                        lolcatjs.fromString(`┏━━━━━━━━━━━━━『  TEDDY ULTRA 』━━━━━━━━━━━━━─`)
+                        lolcatjs.fromString(`┏━━━━━━━━━━━━━『  ARYAN ULTRA 』━━━━━━━━━━━━━─`)
                         lolcatjs.fromString(`»  Sent Time: ${dayz}, ${timez}`)
                         lolcatjs.fromString(`»  Date: ${datez}`)
                         lolcatjs.fromString(`»  Message Type: ${mtype}`)
@@ -2610,16 +2610,16 @@ async function main() {
         log(`[ DB ] Remote mirror skipped: ${error.message}`, 'yellow')
     }
 
-    // One-time conversion of old Teddy database identity/settings to TEDDY-XMD-ULTRA.
+    // One-time conversion of old Teddy database identity/settings to ARYAN-XMD-ULTRA.
     // Run after remote restore so legacy mirrored settings cannot overwrite the new owner/branding.
     if (!teddyDatabase.getBotSetting('teddyBrandingMigrationV1')) {
         teddyDatabase.setOwners(['254799963583'], 'command')
         teddyDatabase.setOwnerNames(['Teddy'])
         teddyDatabase.updateBotSettings({
-            botName: 'TEDDY-XMD-ULTRA',
-            packname: 'TEDDY-XMD-ULTRA',
-            author: 'TEDDY-XMD-ULTRA',
-            stickerAuthor: 'TEDDY-XMD-ULTRA',
+            botName: '∆RY∆N-XMD-ULTRA',
+            packname: 'ARYAN-XMD-ULTRA',
+            author: 'ARYAN-XMD-ULTRA',
+            stickerAuthor: 'ARYA -XMD-ULTRA',
             socialGithub: 'https://github.com/aryankingkilalu/ARYAN-MD',
             teddyBrandingMigrationV1: true,
         })
@@ -2661,7 +2661,7 @@ async function main() {
         log(`[ LOGIN ] method: ${loginMethod}`, 'cyan')
     }
 
-    teddyAuth.printLog('info', 'Starting TEDDY MD BOT...')
+    teddyAuth.printLog('info', 'Starting ARYAN MD BOT...')
     const sessionReady = await prepareSession()
     // prepareSession() answers "are there usable credentials now?". A session
     // login that fails — handle rejected, server down, unknown ID — used to fall
@@ -2720,7 +2720,7 @@ function startKeepAliveServer() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="refresh" content="10">
-  <title>TEDDY-XMD-ULTRA — Dashboard</title>
+  <title>ARYAN-XMD-ULTRA — Dashboard</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2844,7 +2844,7 @@ function startKeepAliveServer() {
 <body>
 <div class="wrapper">
   <div class="header">
-    <div class="bot-name">TEDDY-XMD-ULTRA</div>
+    <div class="bot-name">ARYAN-XMD-ULTRA</div>
     <div class="tagline">Autonomous Bot Matrix</div>
     <div class="status-badge">
       <span class="dot"></span> ${statusLabel}
@@ -2873,7 +2873,7 @@ function startKeepAliveServer() {
     </div>
   </div>
   <div class="footer">
-    ⚡ Powered by <strong>Teddy</strong> &nbsp;|&nbsp; TEDDY-XMD-ULTRA
+    ⚡ Powered by <strong>Aryan</strong> &nbsp;|&nbsp; ARYAN-XMD-ULTRA
   </div>
   <div class="refresh-note">⟳ dashboard auto-refreshes every 10 seconds</div>
 </div>
@@ -3024,7 +3024,7 @@ global.__TEDDY_SHUTDOWN = async () => {
     if (global._shutdownPromise) return global._shutdownPromise
     global._shutdownRequested = true
     global._shutdownPromise = (async () => {
-        log('[ SHUTDOWN ] Gracefully stopping TEDDY-XMD-ULTRA...', 'yellow')
+        log('[ SHUTDOWN ] Gracefully stopping ARYAN-XMD-ULTRA...', 'yellow')
         if (global._reconnectTimer) {
             clearTimeout(global._reconnectTimer)
             global._reconnectTimer = null

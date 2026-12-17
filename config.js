@@ -1,5 +1,5 @@
 /**
- * TEDDY-XMD-ULTRA deployment defaults.
+ * ARYAN-XMD-ULTRA deployment defaults.
  * SQLite/database-backed settings changed with bot commands remain authoritative.
  */
 function choice(value, allowed, fallback) {

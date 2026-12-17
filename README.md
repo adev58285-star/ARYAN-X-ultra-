@@ -1,3 +1,3 @@
-# ARYAN-X ULTRA
+# Aryanxmdultrabot
 
 Created with ZiptoGit.

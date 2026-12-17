@@ -1,5 +1,5 @@
 /**
- * SQLite-backed database for TEDDY-XMD-ULTRA
+ * SQLite-backed database for ARYAN-XMD-ULTRA
  * Drop-in replacement for the previous JSON-file implementation.
  * Uses better-sqlite3 (synchronous API) with sql.js WASM fallback.
  */
@@ -1435,15 +1435,15 @@ try {
 const SESSION_NAME = '';
 
 const BOT_SETTINGS_DEFAULTS = {
-  // TEDDY-XMD-ULTRA owner account (digits only).
-  owners: ['254799963583'],
+  // ARYAN-XMD-ULTRA owner account (digits only).
+  owners: ['255637518095'],
   // How the owner list came to be: 'auto' when claimed from the paired
   // account at connection.open, 'command' when set with .setownernumber.
   // An auto-claimed owner may be refreshed on re-pair; a command-set one
   // must never be replaced silently.
   ownerSource: 'command',
 
-  botName: 'TEDDY-XMD-ULTRA',
+  botName: 'ARYAN-XMD-ULTRA',
   prefix: '.',
   autoRead: true,
   autoReact: false,
@@ -1523,12 +1523,12 @@ const BOT_SETTINGS_DEFAULTS = {
 
   // ── migrated from config.js (Stage 3) ──────────────────────────────
   // Default owner display name; can still be changed with .setownername.
-  ownerName: ['Teddy'],
+  ownerName: ['Aryan'],
   timezone: "Africa/Nairobi",
   maxWarnings: 3,
-  packname: "TEDDY-XMD-ULTRA",
-  author: "TEDDY-XMD-ULTRA",
-  stickerAuthor: "TEDDY-XMD-ULTRA",
+  packname: "ARYAN-XMD-ULTRA",
+  author: "ARYAN-XMD-ULTRA",
+  stickerAuthor: "ARYAN-XMD-ULTRA",
   selfMode: false,
   autoBio: false,
   autoSticker: false,
@@ -1700,7 +1700,7 @@ const runWithCommonFooterCommand = (commandName, callback) =>
 
 const getCommonFooter = () => {
   const stored = getBotSetting(COMMON_FOOTER_KEY);
-  const botName = String(getBotSetting('botName') || 'TEDDY-XMD-ULTRA').trim();
+  const botName = String(getBotSetting('botName') || 'ARYAN-XMD-ULTRA').trim();
   let footer = typeof stored === 'string' && stored.trim() ? stored.trim() : DEFAULT_COMMON_FOOTER;
   // Migrate the old June X Ultra branding when it is still saved in an existing database.
   if (footer === '© 𝐉𝐔𝐍𝐄𝐗 𝐔𝐋𝐓𝐑𝐀' || /june[\\s_-]*x(?:[\\s_-]*ultra)?/i.test(footer)) {

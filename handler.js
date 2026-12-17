@@ -840,7 +840,7 @@ const handleMessage = async (sock, msg) => {
         return;
 
       } else if (buttonId === 'menu_yt') {
-        const ytUrl = database.SOCIAL?.youtube || 'http://youtube.com/@Teddy';
+        const ytUrl = database.SOCIAL?.youtube || 'http://youtube.com/@aryan';
         await sendBotMessage(sock, from, { text: `📺 *YouTube Channel*\n${ytUrl}` }, { quoted: msg });
         return;
 
