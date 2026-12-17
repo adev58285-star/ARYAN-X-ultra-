@@ -14,7 +14,7 @@ const UA = { 'User-Agent': 'ARYAN_XMD_ULTRA', 'Accept': 'application/vnd.github+
 const DEV_WEB       = 'https://wa.me/255637518095';
 const DEV_NAME     = 'ARYAN-TECH';
 const DEV_BODY      = 'Bot Deployment Platform';
-const DEV_THUMB_URL = 'https://u.pone.rs/dqsdgrua.jpeg'; // og:image of teddyxdev.new.tg
+const DEV_THUMB_URL = 'https://files.catbox.moe/lbzcmc.jpg'; // og:image of teddyxdev.new.tg
 
 // thumbnail is downloaded once and cached in memory
 let devThumbCache = null;
