@@ -131,7 +131,7 @@ function buildMenuText(categories, extra, totalCount, speed, msg) {
   menu += `│  🕒 ${currentDateTime}\n`;
   menu += `╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯\n\n`;
   menu += `⚡ *SMARTER • FASTER • MORE POWERFUL*\n`;
-  menu += `👑 *Powered by Teddy Tech*\n\n${readmore}\n`;
+  menu += `👑 *Powered by Aryan Tech*\n\n${readmore}\n`;
 
   const allCategoryKeys = Object.keys(categories).filter(k => categories[k]?.length > 0);
   const ordered = [...CATEGORY_ORDER.filter(k => allCategoryKeys.includes(k)), ...allCategoryKeys.filter(k => !CATEGORY_ORDER.includes(k)).sort()];
