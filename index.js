@@ -581,7 +581,7 @@ if (!fs.existsSync(envPath)) {
     const defaultEnv = [
         '# ARYAN-X-ULTRA — Environment Variables',
         `# Official session mechanism: pair at ${sessionServer.getServerUrl()}/pair`,
-        '# and paste your TEDDY-XMD~ Session ID here.',
+        '# and paste your ARYAN-X:~ Session ID here.',
         'SESSION_ID=',
         '',
         '# Optional: override bot port (default 5000)',
@@ -815,19 +815,19 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// Only accepted format: TEDDY-XMD~ + 4-20 letters/digits. Legacy prefixes were retired.
+// Only accepted format: ARYAN-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
 
-// Session ID format: TEDDY-XMD~ + 4-20 letters/digits (minted by the Session Server).
-const SESSION_ID_PREFIX_RE = /^TEDDY-XMD:?~?:?[A-Za-z0-9]{4,32}$/i
+// Session ID format: ARYAN-X:~ + 4-20 letters/digits (minted by the Session Server).
+const SESSION_ID_PREFIX_RE = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
     if (sessionId && sessionId.trim() !== '') {
-        // TEDDY-XMD~ handles are the current Session Server format. Do not
+        // ARYAN-X:~ handles are the current Session Server format. Do not
         // classify this valid prefix as a retired raw-session/base64 export.
         if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
             log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
-            log(chalk.black.bgYellowBright('[SESSION ID] Must be a TEDDY-XMD~ Session ID (e.g. TEDDY-XMD~ab12cd).'), 'white')
+            log(chalk.black.bgYellowBright('[SESSION ID] Must be a ARYAN-X:~ Session ID (e.g. ARYAN-X:~ab12cd).'), 'white')
             log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
             await delay(20000)
             process.exit(1)
@@ -844,7 +844,7 @@ async function downloadSessionData() {
         // Session IDs restore through the Session Server flow only; the legacy raw-session download path was retired.
         if (sessionServer.isTeddyHandle(sid)) return
         log('[ SESSION ] The raw-session SESSION_ID download path was retired. '
-          + `Pair at ${sessionServer.getServerUrl()}/pair and use a TEDDY-XMD~ Session ID.`, 'red', true)
+          + `Pair at ${sessionServer.getServerUrl()}/pair and use a ARYAN-X~ Session ID.`, 'red', true)
         process.exit(1)
     }
 }
@@ -897,11 +897,11 @@ async function getLoginMethod() {
 
     if (choice === '1') {
         log(`\nEnter your Session ID — get it at ${sessionServer.getServerUrl()}/pair`, 'yellow')
-        log('Accepted format: TEDDY-XMD~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
+        log('Accepted format: ARYAN-X:~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
         let sessionId = await question(chalk.greenBright('\nYour Session ID: '))
         sessionId = sessionId.trim().replace(/^['"]|['"]$/g, '').trim()
         if (!SESSION_ID_PREFIX_RE.test(sessionId)) {
-            log('Invalid Session ID! It must start with TEDDY-XMD~ followed by 4-20 letters/digits.', 'red')
+            log('Invalid Session ID! It must start with ARYAN-X:~ or ARYAN-X~ followed by 4-20 letters/digits.', 'red')
             return getLoginMethod()
         }
 
@@ -2163,13 +2163,13 @@ if (groupInvites.length > 0) {
 }
 
 // ─── Session ID Flow (additive) ───────────────────────────────────────────────
-// Activates when a TEDDY-XMD~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
+// Activates when a ARYAN-X:~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
 
 async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady, forceBootstrap, usableFileSession }) {
     if (!sessionServer.isTeddyHandle(sessionId)) {
         const problem = sessionServer.describeHandleProblem(sessionId)
         log(chalk.black.bgYellowBright(`[ERROR]: Invalid Session ID (${problem}).`), 'white')
-        log(chalk.black.bgYellowBright('A Session ID looks like: TEDDY-XMD~ab12cd.'), 'white')
+        log(chalk.black.bgYellowBright('A Session ID looks like: ARYAN-X:~ab12cd.'), 'white')
         await delay(10000)
         process.exit(1)
     }
@@ -2225,9 +2225,9 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 continue
             }
             // A missing Session ID is a configuration error — retrying can never succeed.
-            if (/No valid for TEDDY-XMD~ Session ID/.test(error.message || '')) {
+            if (/No valid for ARYAN-X:~ Session ID/.test(error.message || '')) {
                 log('[ SESSION SERVER ] ❌ The Session ID is missing from the environment — this is a configuration error, not a network problem.', 'red', true)
-                log('[ SESSION SERVER ] Add SESSION_ID=<TEDDY-XMD~ Session ID> to .env or your host panel, then restart.', 'yellow')
+                log('[ SESSION SERVER ] Add SESSION_ID=<ARYAN-X:~ Session ID> to .env or your host panel, then restart.', 'yellow')
                 checkEnvStatus()
                 return
             }
@@ -2376,7 +2376,7 @@ async function main() {
         const _ssValid = sessionServer.isTeddyHandle(_ssId)
         const _ssFlag = /^(1|true|yes|on)$/i.test(String(process.env.TEDDY_FORCE_SESSION_BOOTSTRAP || ''))
         if (_ssId) {
-            if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be TEDDY-XMD~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
+            if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be ARYAN-X:~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
         } else if (_ssFlag) {
             log('[ SESSION SERVER ] ARYAN_FORCE_SESSION_BOOTSTRAP is set but no SESSION_ID is configured — the flag has no effect.', 'yellow')
         } else if (String(process.env.ARYAN_SESSION_SERVER_URL || '').trim()) {
@@ -2385,7 +2385,7 @@ async function main() {
     }
 
     if (sessionIdRevoked) {
-        log('[ SESSION_ID ] This session was logged out by WhatsApp. Add a fresh TEDDY-XMD~ Session ID as SESSION_ID, then restart.', 'red', true)
+        log('[ SESSION_ID ] This session was logged out by WhatsApp. Add a fresh ARYAN-X~ Session ID as SESSION_ID, then restart.', 'red', true)
         checkEnvStatus()
         return
     }
