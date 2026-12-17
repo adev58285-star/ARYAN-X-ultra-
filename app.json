@@ -1,15 +1,15 @@
 {
-  "name": "Teddy X Ultra",
-  "description": "Teddy X Ultra - WhatsApp MD Multi-Device Bot powered by Teddy tech",
+  "name": "ARYAN-X ULTRA",
+  "description": "ARYAN-X ULTRA - WhatsApp MD Multi-Device Bot",
   "repository": "https://github.com/aryankingkilalu/ARYAN-MD",
-  "logo": "",
+  "logo": "https://files.catbox.moe/52699c.jpg",
   "keywords": [
     "whatsapp",
     "baileys",
     "bot",
     "node",
     "md",
-    "teddy-ultra"
+    "aryan-x-ultra"
   ],
   "stack": "heroku-24",
   "buildpacks": [
@@ -87,7 +87,7 @@
     "BOT_NAME": {
       "description": "Bot display name.",
       "required": false,
-      "value": "TEDDY-XMD-ULTRA"
+      "value": "ARYAN-X ULTRA"
     },
     "AUTOREAD": {
       "description": "Automatically mark messages as read: true or false.",

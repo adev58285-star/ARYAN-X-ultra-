@@ -1,8 +1,8 @@
 {
-  "name": "teddy-xmd-ultra",
+  "name": "aryan-x-ultra",
   "version": "3.1.0",
   "private": true,
-  "description": "TEDDY-XMD-ULTRA WhatsApp automation bot with multi-file authentication, pairing-code and QR login, and exponential reconnect policy.",
+  "description": "ARYAN-X ULTRA WhatsApp automation bot with multi-file authentication, pairing-code and QR login, and exponential reconnect policy.",
   "license": "MIT",
   "engines": {
     "node": "22.x"
