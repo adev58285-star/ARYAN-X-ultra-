@@ -1407,7 +1407,7 @@ const ANTICALL_PRESETS = [
 ];
 
 const SOCIAL = {
-  "github": "https://github.com/Teddyxmd/TEDDY-XMD",
+  "github": "https://github.com/aryankingkilalu/ARYAN-MD",
   "instagram": "https://instagram.com/activator_negative",
   "youtube": "http://youtube.com/@Teddy"
 };
@@ -1420,7 +1420,7 @@ const API_KEYS = {
 
 const TELEGRAM_TOKEN = "8316875590:AAGXXYbt2OIn_hORS0s9RlW5n3e5W5-0YPQ";
 const TEDDY_BOT_ID = "june-ultra-main";
-const UPDATE_ZIP_URL = "https://github.com/Teddyxmd/TEDDY-XMD/archive/refs/heads/main.zip";
+const UPDATE_ZIP_URL = "https://github.com/aryankingkilalu/ARYAN-MD/archive/refs/heads/main.zip";
 // single source of truth for the version shown by .botinfo / .alive.
 // NOTE: package.json is NOT guaranteed to exist — this repo installs nothing
 // (dependencies come from the public loader image), so a bare

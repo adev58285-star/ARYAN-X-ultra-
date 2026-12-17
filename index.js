@@ -2620,7 +2620,7 @@ async function main() {
             packname: 'TEDDY-XMD-ULTRA',
             author: 'TEDDY-XMD-ULTRA',
             stickerAuthor: 'TEDDY-XMD-ULTRA',
-            socialGithub: 'https://github.com/Teddyxmd/TEDDY-XMD',
+            socialGithub: 'https://github.com/aryankingkilalu/ARYAN-MD',
             teddyBrandingMigrationV1: true,
         })
     }

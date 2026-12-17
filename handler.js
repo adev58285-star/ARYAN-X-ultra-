@@ -835,7 +835,7 @@ const handleMessage = async (sock, msg) => {
         return;
 
       } else if (buttonId === 'menu_repo') {
-        const repoUrl = database.SOCIAL?.github || 'https://github.com/Teddyxmd/TEDDY-XMD';
+        const repoUrl = database.SOCIAL?.github || 'https://github.com/aryankingkilalu/ARYAN-MD';
         await sendBotMessage(sock, from, { text: `💻 *Bot Repository*\n${repoUrl}` }, { quoted: msg });
         return;
 

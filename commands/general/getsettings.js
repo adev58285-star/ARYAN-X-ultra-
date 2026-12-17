@@ -40,7 +40,7 @@ module.exports = {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🔗 GitHub Repo',
-                        url: social?.github || 'https://github.com/Teddyxmd/TEDDY-XMD'
+                        url: social?.github || 'https://github.com/aryankingkilalu/ARYAN-MD'
                     })
                 },
                 {
