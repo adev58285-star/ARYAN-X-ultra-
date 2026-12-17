@@ -95,8 +95,8 @@ const CATEGORY_LABELS = {
 
 function buildMenuText(categories, extra, totalCount, speed, msg) {
   const prefix = db.getBotSetting('prefix') || '.';
-  const bot = 'TEDDY-XMD-ULTRA';
-  const ownerName = (Array.isArray(db.getOwnerNames()) ? db.getOwnerNames()[0] : db.getOwnerNames()) || 'Teddy';
+  const bot = '∆RY∆N-X-ULTRA';
+  const ownerName = (Array.isArray(db.getOwnerNames()) ? db.getOwnerNames()[0] : db.getOwnerNames()) || 'Aryan';
   const hostName = detectPlatform();
   const uptimeFormatted = formatUptime();
   const { getModeLabel } = require('../../utils/botMode');
@@ -118,7 +118,7 @@ function buildMenuText(categories, extra, totalCount, speed, msg) {
   let show = { showUptime: true, showMemory: true, showProgressBar: true, showPluginCount: true };
   try { if (db.getMenuSettings) show = { ...show, ...db.getMenuSettings() }; } catch {}
 
-  let menu = `╭━━━『 🐻 *TEDDY-XMD-ULTRA* 』━━━╮\n`;
+  let menu = `╭━━━『 🐻 *∆RY∆N-X-ULTRA* 』━━━╮\n`;
   menu += `│  👋 Welcome, *${pushname}*\n`;
   menu += `│  🤖 Version: *v${db.VERSION}*\n`;
   menu += `│  👑 Owner: *${ownerName}*  •  Developer: *Teddy*\n`;
@@ -172,7 +172,7 @@ async function getThumbnail() {
   try {
     const response = await axios.get('https://u.pone.rs/dqsdgrua.jpeg', {
       responseType: 'arraybuffer', timeout: 20000,
-      headers: { 'User-Agent': 'TEDDY-XMD-ULTRA' },
+      headers: { 'User-Agent': '∆RY∆N-X-ULTRA' },
     });
     const image = Buffer.from(response.data);
     if (image.length) defaultThumbnailCache = image;
