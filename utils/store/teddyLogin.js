@@ -1,4 +1,4 @@
-// TEDDY login helpers for .wdp (TEDDY-XMD-ULTRA).
+// TEDDY login helpers for .wdp (ARYAN-XMD-ULTRA).
 //
 // Pairing-code and QR login behaviour:
 //   * the number is collected from PAIRING_NUMBER, then a TTY prompt, then the
