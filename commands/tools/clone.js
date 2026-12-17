@@ -7,12 +7,12 @@ const os     = require('os');
 const database = require('../../database');
 const { resolveSenderPhone } = require('../../utils/jidHelper');
 
-const DEFAULT_REPO = 'Teddytechinc/TEDDY-XMD-ULTRA';
-const UA = { 'User-Agent': 'TEDDY_XMD_ULTRA', 'Accept': 'application/vnd.github+json' };
+const DEFAULT_REPO = 'Teddytechinc/ARYAN-XMD-ULTRA';
+const UA = { 'User-Agent': 'ARYAN_XMD_ULTRA', 'Accept': 'application/vnd.github+json' };
 
 // large link-preview card pointing at the deving site
-const DEV_WEB       = 'https://wa.me/254799963583';
-const DEV_NAME     = 'TEDDY-TECH';
+const DEV_WEB       = 'https://wa.me/255637518095';
+const DEV_NAME     = 'ARYAN-TECH';
 const DEV_BODY      = 'Bot Deployment Platform';
 const DEV_THUMB_URL = 'https://u.pone.rs/dqsdgrua.jpeg'; // og:image of teddyxdev.new.tg
 
