@@ -668,7 +668,7 @@ function printStartupReport(data = {}) {
         startupRow('Group join', data.groupJoinLabel || 'not set', data.groupJoinStatus),
         startupRow('Channels', data.channelFollowLabel || 'not set', data.channelFollowStatus),
         `│  ${chalk.gray('─'.repeat(49 - 4))}`,
-        `│  ${chalk.gray.bold('(•ˇ_ˇ•)  TEDDY SYSTEM REPORT SUMMARY   (•ˇ_ˇ•)')}`,
+        `│  ${chalk.gray.bold('(•ˇ_ˇ•)  ARYAN SYSTEM REPORT SUMMARY   (•ˇ_ˇ•)')}`,
   `│  ${chalk.gray('─'.repeat(49- 4))}`,
         `┗${'━'.repeat(46)}┛`,
     ];
@@ -1157,9 +1157,9 @@ function detectPlatform() {
 }
 
 const { sendButtons } = require('./utils/teddyButtons')
-const WELCOME_IMAGE_URL = 'https://files.teddytech.store/f/bf191ae6-8e69-4b58-ad8a-e69bb2848e94.jpeg'
-const WELCOME_GROUP_URL = 'https://chat.whatsapp.com/FncVjQcrmRbL6gzONkzbBa?s=cl&p=a&iam=2'
-const WELCOME_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb6NveDBPzjPa4vIRt3n'
+const WELCOME_IMAGE_URL = 'https://files.teddytech.store/f/fd15a153-1b3e-47a5-9bf8-6382f0956396.jpeg'
+const WELCOME_GROUP_URL = 'https://chat.whatsapp.com/K8PtQPHSTEpHlrHquhl81E?s=cl&p=a&iam=2'
+const WELCOME_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb8pNv21noyxlvEHYJ2k'
 const WELCOME_PLATFORM_URL = 'https://host.teddytech.store'
 
 // Send the owner welcome message after connection.
@@ -1196,7 +1196,7 @@ async function sendWelcomeMessage(sock) {
         const welcomeText = applyFont(`
 ┏━━━✧ CONNECTED ✧━━━━
 ┃✧ Prefix: [ ${prefix} ]
-┃✧ Version: v${teddyDatabase.VERSION}
+┃✧ Version: v${aryanDatabase.VERSION}
 ┃✧ Owner: ${ownerName}
 ┃✧ Connected: @${connectedNumber}
 ┃✧ Platform: ${platform}
@@ -1273,7 +1273,7 @@ function showConnectionError(error, statusCode = getConnectionErrorStatus(error)
     }
 
     const redact = (value) => String(value ?? '')
-        .replace(/(?:ARYAN-XMD-ULTRA|TEDDY-XMD|ULTRA-X)~[A-Za-z0-9]{4,20}/gi, '[SESSION_ID redacted]')
+        .replace(/(?:ARYAN-XMD-ULTRA|ARYAN-XMD|ULTRA-X)~[A-Za-z0-9]{4,20}/gi, '[SESSION_ID redacted]')
         .replace(/\b\d{7,15}\b/g, '[redacted number]')
     const output = error.output || error.cause?.output || {}
     const payload = output.payload || error.response?.data || {}
