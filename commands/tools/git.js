@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * TEDDY-XMD-ULTRA GitHub repository command.
+ * ARYAN-XMD-ULTRA GitHub repository command.
  * Uses the project's native button helper and existing database settings.
  */
 
@@ -13,8 +13,8 @@ const { sendButtons } = require('../../utils/teddyButtons');
 const { applyFont } = require('../../utils/text/fontConverter');
 const database = require('../../database');
 
-const GITHUB_USER = 'Teddytechinc';
-const GITHUB_REPO = 'TEDDY-XMD-ULTRA';
+const GITHUB_USER = 'Aryantechinc';
+const GITHUB_REPO = 'ARYAN-XMD-ULTRA';
 const REPO_URL = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}`;
 const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`;
 const REQUEST_TIMEOUT_MS = 10000;
@@ -68,7 +68,7 @@ function formatRepositoryInfo(repo, branch) {
   const visibility = repo.private ? '🔒 Private' : '🔓 Public';
   const sizeMb = (Number(repo.size || 0) / 1024).toFixed(2);
   return [
-    '╭━━━〔 🐙 TEDDY-XMD-ULTRA GITHUB 〕━━━╮',
+    '╭━━━〔 🐙 ARYAN-XMD-ULTRA GITHUB 〕━━━╮',
     `✧ Repository: ${repo.name || GITHUB_REPO}`,
     `✧ Owner: ${owner}`,
     `✧ Description: ${repo.description || 'N/A'}`,
@@ -90,7 +90,7 @@ function formatRepositoryInfo(repo, branch) {
 
 function formatRepositoryFallback(botName) {
   return [
-    '╭━━━〔 🐙 TEDDY-XMD-ULTRA GITHUB 〕━━━╮',
+    '╭━━━〔 🐙 ARYAN-XMD-ULTRA GITHUB 〕━━━╮',
     `✧ Bot: ${botName}`,
     `✧ Repository: ${GITHUB_REPO}`,
     `✧ Owner: ${GITHUB_USER}`,
@@ -120,7 +120,7 @@ function listenForDownload(sock, originalMessage, chatId, sender, prefix, reques
       tempFile = path.join(os.tmpdir(), `${GITHUB_REPO}-${requestId}.zip`);
       const response = await axios.get(downloadUrl, {
         responseType: 'stream', timeout: DOWNLOAD_TIMEOUT_MS, maxRedirects: 5,
-        headers: { 'User-Agent': 'TEDDY-XMD-ULTRA-GitHub-Command' },
+        headers: { 'User-Agent': 'ARYAN-XMD-ULTRA-GitHub-Command' },
       });
       await new Promise((resolve, reject) => {
         const output = fs.createWriteStream(tempFile);
@@ -146,7 +146,7 @@ function listenForDownload(sock, originalMessage, chatId, sender, prefix, reques
       }, { quoted: responseMessage });
       await sock.sendMessage(chatId, { react: { text: '✅', key: originalMessage.key } });
     } catch (error) {
-      console.error('[TEDDY GitHub] ZIP download error:', error?.message || error);
+      console.error('[ARYAN GitHub] ZIP download error:', error?.message || error);
       try {
         await sock.sendMessage(chatId, { react: { text: '❌', key: originalMessage.key } });
         await sock.sendMessage(chatId, {
@@ -158,7 +158,9 @@ function listenForDownload(sock, originalMessage, chatId, sender, prefix, reques
     } finally {
       if (tempFile) {
         try { await fs.promises.rm(tempFile, { force: true }); }
-        catch (error) { console.error('[TEDDY GitHub] Temporary ZIP cleanup failed:', error?.message || error); }
+        catch (error) { console.error('[ARYAN
+                                    
+                                      GitHub] Temporary ZIP cleanup failed:', error?.message || error); }
       }
     }
   };
@@ -177,7 +179,7 @@ module.exports = {
   name: 'github',
   aliases: ['repo', 'git', 'source', 'rp', 'script'],
   category: 'tools',
-  description: 'Show TEDDY-XMD GitHub repository and statistics',
+  description: 'Show ARYAN-XMD GitHub repository and statistics',
   usage: '.github',
   ownerOnly: false,
 
@@ -185,7 +187,7 @@ module.exports = {
     const chatId = context?.chat || message?.key?.remoteJid;
     if (!chatId) throw new Error('Could not determine the chat for the GitHub command.');
     const prefix = getSetting('prefix', '.') || '.';
-    const botName = getSetting('botName', 'TEDDY-XMD-ULTRA') || 'TEDDY-XMD-ULTRA';
+    const botName = getSetting('botName', 'ARYAN-XMD-ULTRA') || 'TEDDY-XMD-ULTRA';
     const sender = getResponseSender(message);
     const requestId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     let repoUrl = REPO_URL;
@@ -193,7 +195,7 @@ module.exports = {
     let text;
     try {
       const response = await axios.get(API_URL, {
-        headers: { 'User-Agent': 'TEDDY-XMD-ULTRA-GitHub-Command' },
+        headers: { 'User-Agent': 'ARYYAN-XMD-ULTRA-GitHub-Command' },
         timeout: REQUEST_TIMEOUT_MS,
       });
       const repo = response.data || {};
