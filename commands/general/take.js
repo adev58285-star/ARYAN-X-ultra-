@@ -1,10 +1,10 @@
 /**
  * Take Command
- * Retake/repack an image, short video, or sticker as a TEDDY-XMD-ULTRA sticker.
+ * Retake/repack an image, short video, or sticker as a JuneX sticker.
  * Sticker pack name is always the sender's WhatsApp display name (pushName).
  */
 
-const { downloadMediaMessage } = require('../../utils/baileys-bridge.js');
+const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const webp = require('node-webpmux');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -70,7 +70,7 @@ module.exports = [
   {
     name: 'take',
     aliases: ['steal'],
-    description: 'Retake/repack an image, short video, or sticker as a TEDDY-XMD-ULTRA sticker.',
+    description: 'Retake/repack an image, short video, or sticker as a JuneX sticker.',
     usage: '.take (reply to image/video/sticker)',
     category: 'general',
 

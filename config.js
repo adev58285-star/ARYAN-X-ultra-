@@ -1,5 +1,5 @@
 /**
- * ARYAN-X-ULTRA deployment defaults.
+ * TEDDY-XMD-ULTRA deployment defaults.
  * SQLite/database-backed settings changed with bot commands remain authoritative.
  */
 function choice(value, allowed, fallback) {
@@ -72,6 +72,6 @@ module.exports = Object.freeze({
   } : {
     url: './teddy.db',
     dialect: 'sqlite',
-    storage: './aryan.db'
+    storage: './teddy.db'
   }
 });
