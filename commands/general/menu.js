@@ -170,7 +170,7 @@ async function getThumbnail() {
   // One consistent default image for menu and repository previews.
   if (defaultThumbnailCache) return defaultThumbnailCache;
   try {
-    const response = await axios.get('https://u.pone.rs/dqsdgrua.jpeg', {
+    const response = await axios.get('https://files.catbox.moe/lbzcmc.jpg', {
       responseType: 'arraybuffer', timeout: 20000,
       headers: { 'User-Agent': '∆RY∆N-X-ULTRA' },
     });
