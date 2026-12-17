@@ -10,7 +10,7 @@ module.exports = {
   async execute(sock, msg) {
     const jid = msg.key.remoteJid;
     const prefix = database.getBotSetting('prefix') || '.';
-    const botName = database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA';
+    const botName = database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA-Ultra';
     const commandsText = `🌟 Premium metals
 
 • ${prefix}goldlogo

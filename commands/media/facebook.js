@@ -61,7 +61,7 @@ module.exports = {
 
                 if (data && data.status && videoUrl) {
                     const caption = data.data.title
-                        ? `> ${database.getBotSetting('botName')}`
+                        ? `${data.data.title}\n\n${database.getBotSetting('botName')}`
                         : database.getBotSetting('botName');
 
                     await sock.sendMessage(chatId, {

@@ -5,7 +5,7 @@
  * handler.js), so you can never lock yourself out.
  */
 'use strict';
-const commandToggle = require('../../utils/commands/commandToggle');
+const commandToggle = require('../../utils/commandToggle');
 
 function buildStatusLine() {
   const list = commandToggle.getAll();

@@ -7,11 +7,10 @@ node_modules/
 # and why it must never be committed.
 database/
 data/
-cache/
 session/
 
 # Build output
-June x on/
+Teddy on/
 .obfuscate-cache.json
 
 # Environment
@@ -23,10 +22,6 @@ June x on/
 npm-debug.log*
 .DS_Store
 
-# No lockfiles here on purpose: this repo never installs anything. Dependencies
-# are installed only by the public loader image (Vinpink2/June-Ultra).
+# no lockfiles in the repo — Render uses yarn, Koyeb will use Docker
 package-lock.json
 yarn.lock
-
-# Build-only deps for .github/workflows/build.yml (installed in CI, never committed)
-.github/build/node_modules/

@@ -1,7 +1,7 @@
 {
   "name": "Aryan X Ultra",
-  "description": "Teddy X Ultra - WhatsApp MD Multi-Device Bot powered by Teddy tech",
-  "repository": "https://github.com/aryankingkilalu/ARYAN-MD",
+  "description": "Aryan X Ultra - WhatsApp MD Multi-Device Bot powered by Aryan tech",
+  "repository": "https://github.com/aryankingkilalu/Ultra-pair-x2",
   "logo": "",
   "keywords": [
     "whatsapp",
@@ -25,7 +25,7 @@
   },
   "env": {
     "SESSION_ID": {
-      "description": "Your TEDDY-XMD session ID. Keep this secret.",
+      "description": "SESSION_ID",
       "required": true,
       "value": ""
     },
@@ -87,7 +87,7 @@
     "BOT_NAME": {
       "description": "Bot display name.",
       "required": false,
-      "value": "ARYAN-XMD-ULTRA"
+      "value": "ARYAN-X-ULTRA"
     },
     "AUTOREAD": {
       "description": "Automatically mark messages as read: true or false.",

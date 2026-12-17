@@ -3,7 +3,7 @@
  */
 
 const axios = require('axios');
-const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage } = require('./baileys-bridge.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -92,25 +92,7 @@ const getQuoted = (msg) => {
 const uploadFile = async (buffer, filename = 'file') => {
   const FormData = require('form-data');
 
-  // 1. TEDDY X UPLOADER (primary permanent hosting)
-  // API: POST https://files.teddytech.store/api/upload, multipart field: file
-  try {
-    const form = new FormData();
-    form.append('file', buffer, { filename });
-    const res = await axios.post('https://files.teddytech.store/api/upload', form, {
-      headers: form.getHeaders(),
-      timeout: 120000,
-      maxBodyLength: Infinity,
-      maxContentLength: Infinity
-    });
-    const url = res.data?.url || res.data?.data?.url;
-    if (url && /^https?:\/\//i.test(url)) return url;
-    throw new Error(res.data?.error || 'TEDDY X UPLOADER returned no file URL');
-  } catch (error) {
-    console.error('[TEDDY UPLOADER] Primary upload failed:', error.message);
-  }
-
-  // 2. ImgBB fallback (persistent, CDN-fast)
+  // 1. ImgBB (persistent, CDN-fast)
   const imgbbKey = process.env.IMGBB_API_KEY;
   if (imgbbKey) {
     try {
@@ -124,7 +106,7 @@ const uploadFile = async (buffer, filename = 'file') => {
     } catch (_) {}
   }
 
-  // 3. Catbox
+  // 2. Catbox
   try {
     const form = new FormData();
     form.append('reqtype', 'fileupload');
@@ -136,7 +118,7 @@ const uploadFile = async (buffer, filename = 'file') => {
     if (url.startsWith('http')) return url;
   } catch (_) {}
 
-  // 4. file.io
+  // 3. file.io
   try {
     const form = new FormData();
     form.append('file', buffer, { filename });

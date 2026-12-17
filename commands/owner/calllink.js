@@ -173,10 +173,10 @@ module.exports = {
 
             let sent = false;
             try {
-                const { sendButtons } = require('../../utils/teddyButtons');
+                const { sendButtons } = require('gifted-btns');
                 await sendButtons(sock, extra.from, {
                     text,
-                    footer: `> Powered by ${database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA'}`,
+                    footer: `> Powered by ${database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA Ultra'}`,
                     buttons: [
                         {
                             name: 'cta_url',

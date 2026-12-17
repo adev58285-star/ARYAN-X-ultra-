@@ -4,7 +4,6 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 const database = require('../../database');
-const APIs = require('../../utils/ai/api');
 
 module.exports = {
     name: 'video3',
@@ -35,8 +34,11 @@ module.exports = {
             const { title, url: videoUrl } = video;
 
             // ── Step 2: fetch download URL from API ──────────────────────
-            const videoData = await APIs.getSupremeYouTubeVideoByUrl(videoUrl);
-            const downloadUrl = videoData?.download;
+            const apiUrl = `https://apiskeith2-production-3020.up.railway.app/download/video?url=${encodeURIComponent(videoUrl)}&quality=best`;
+
+            const { data: apiRes } = await axios.get(apiUrl, { timeout: 30_000 });
+
+            const downloadUrl = apiRes?.result;
             if (!downloadUrl) throw new Error('API did not return a download URL');
 
             // ── Step 3: stream MP4 to temp file ──────────────────────────

@@ -2,12 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
-const { downloadMediaMessage } = require('@whiskeysockets/baileys');
-const { toPTT } = require('../../utils/media/converter');
-const { resolveQuoted } = require('../../utils/media/quotedMedia');
-const ffmpegPath = require('../../utils/media/ffmpegPath');
+const { downloadMediaMessage } = require('../../utils/baileys-bridge.js');
+const { toPTT } = require('../../utils/converter');
+const { resolveQuoted } = require('../../utils/quotedMedia');
+const ffmpegPath = require('../../utils/ffmpegPath');
 
-const TEMP_DIR = path.join(os.tmpdir(), 'june-x-audio');
+const TEMP_DIR = path.join(os.tmpdir(), 'teddy-xmd-ultra-audio');
 if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 function rand(ext) {

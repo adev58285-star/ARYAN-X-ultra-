@@ -3,7 +3,7 @@
  */
 
 const axios = require('axios');
-const { sendButtons } = require('../../utils/teddyButtons');
+const { sendButtons } = require('gifted-btns');
 const database = require('../../database');
 
 module.exports = {

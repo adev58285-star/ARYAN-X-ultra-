@@ -1,4 +1,4 @@
-const { shutdownNow } = require('../../utils/runtime/shutdown');
+const { shutdownNow } = require('../../utils/shutdown');
 
 module.exports = {
   name: 'shutdown',

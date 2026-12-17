@@ -6,12 +6,12 @@
 const { igdl } = require('ruhend-scraper');
 const axios = require('axios');
 const { exec } = require('child_process');
-const ffmpegPath = require('../../utils/media/ffmpegPath');
+const ffmpegPath = require('../../utils/ffmpegPath');
 const fs = require('fs');
 const path = require('path');
 const webp = require('node-webpmux');
 const crypto = require('crypto');
-const { getTempDir, deleteTempFile } = require('../../utils/runtime/tempManager');
+const { getTempDir, deleteTempFile } = require('../../utils/tempManager');
 const database = require('../../database');
 
 // Function to extract unique media URLs (same as .ig command)

@@ -46,7 +46,7 @@ module.exports = {
         text:
           `👋 You've been invited to join *${groupName}*!\n\n` +
           `🔗 *Group Link:*\n${link}\n\n` +
-          `> Sent via ${database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA'}`
+          `> Sent via ${database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA Ultra'}`
       });
 
       await react('✅');

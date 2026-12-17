@@ -11,9 +11,9 @@ const os       = require('os');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const execAsync = promisify(exec);
-const { downloadMediaMessage } = require('@whiskeysockets/baileys');
+const { downloadMediaMessage } = require('../../utils/baileys-bridge.js');
 
-const TEMP_DIR = path.join(os.tmpdir(), 'june-x-docconv');
+const TEMP_DIR = path.join(os.tmpdir(), 'teddy-xmd-ultra-docconv');
 if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 // ── LibreOffice check ──────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 Deep research on how the planned "pro" features work on WhatsApp (user-facing
 behavior + rules) and how Baileys implements them (events, payloads, functions),
-with an implementation plan for the ARYAN-XMD-ULTRA web chat UI.
+with an implementation plan for the TEDDY-XMD-ULTRA web chat UI.
 
 **Feature order (owner's priority):**
 reactions → ticks → reply/quote → unread badges → last seen → voice notes →

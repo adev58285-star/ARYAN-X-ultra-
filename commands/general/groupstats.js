@@ -1,6 +1,6 @@
 // commands/admin/groupstats.js
 
-const { getStats } = require('../../utils/runtime/groupstats');
+const { getStats } = require('../../utils/groupstats');
 
 module.exports = {
     name: 'groupstats',

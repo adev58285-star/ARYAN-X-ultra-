@@ -16,7 +16,7 @@ const database = require('../../database');
 const { getBrandImageBuffer } = require('../../utils/brandImage');
 
 const GITHUB_USER = 'aryankingkilalu';
-const GITHUB_REPO = 'ARYA-MD';
+const GITHUB_REPO = 'Ultra-pair-x2';
 const REPO_URL = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}`;
 const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`;
 const REQUEST_TIMEOUT_MS = 10_000;

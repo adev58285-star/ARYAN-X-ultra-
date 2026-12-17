@@ -5,15 +5,15 @@
  * Owner only
  */
 
-const { sendButtons } = require('../../utils/teddyButtons');
+const { sendButtons } = require('gifted-btns');
 const database = require('../../database');
 
 module.exports = {
     name: 'mygroups',
     aliases: ['groups', 'grouplist', 'listgroups'],
     category: 'owner',
-    description: 'List all groups the bot is in. Reply with a number or use .mygroups <number> for details.',
-    usage: '.mygroups | .mygroups <number> | reply to the list with a number',
+    description: 'List all groups the bot is in. Reply with a number for group details.',
+    usage: '.mygroups | .mygroups <number>',
     ownerOnly: true,
 
     async execute(sock, msg, args, extra) {
@@ -21,15 +21,13 @@ module.exports = {
 
         try {
             // ── Owner guard ───────────────────────────────────────────────
-            const sender = extra.sender || msg.key.participant || msg.key.remoteJid;
+            const sender = msg.key.participant || msg.key.remoteJid;
             const ownerNumbers = Array.isArray(database.getOwners())
                 ? database.getOwners()
                 : [database.getOwners()];
 
             // Allow if sender is owner OR if the message is from the bot itself
-            const authorized = extra.isOwner || extra.isSudo || extra.isMod ||
-                ownerNumbers.includes(sender) || msg.key.fromMe;
-            if (!authorized) {
+            if (!ownerNumbers.includes(sender) && !msg.key.fromMe) {
                 await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
                 return extra.reply('❌ This command is restricted to bot owners.');
             }
@@ -117,7 +115,7 @@ ${desc}
             });
 
             text += `_Total: ${total} group${total !== 1 ? 's' : ''}_\n\n`;
-            text += `💡 *Reply to this message with a number* (or use .mygroups <number>) *for group details + copy JID.*`;
+            text += `💡 *Reply to this message with* \`.mygroups <number>\` *for group details + copy JID.*`;
 
             await sock.sendMessage(jid, { text }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });

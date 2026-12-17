@@ -2,7 +2,7 @@
  * SSWeb - Screenshot Website Command
  */
 
-const APIs = require('../../utils/ai/api');
+const APIs = require('../../utils/api');
 
 module.exports = {
   name: 'ssweb',

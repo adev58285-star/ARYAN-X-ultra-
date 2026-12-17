@@ -2,7 +2,7 @@ const { createCanvas } = require('@napi-rs/canvas');
 const database = require('../../database');
 
 function getBotName() {
-  return database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA';
+  return database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA-Ultra';
 }
 
 function getFooter() {
@@ -119,7 +119,7 @@ async function generateGlowLogo(text) {
   // Add holographic border
   drawHolographicBorder(ctx, width, height);
 
-  // Add June-X signature
+  // Add TEDDY-XMD-ULTRA signature
   addSignature(ctx, width, height);
 
   addWatermark(ctx, width, height);
@@ -467,7 +467,7 @@ function addCornerGlowAccents(ctx, width, height) {
 }
 
 /**
- * Add June-X signature
+ * Add TEDDY-XMD-ULTRA signature
  */
 function addSignature(ctx, width, height) {
   ctx.save();

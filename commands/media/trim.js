@@ -1,9 +1,9 @@
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
-const { downloadMediaMessage } = require('@whiskeysockets/baileys');
-const { getTempDir, deleteTempFile } = require('../../utils/runtime/tempManager');
-const ffmpegPath = require('../../utils/media/ffmpegPath');
+const { downloadMediaMessage } = require('../../utils/baileys-bridge.js');
+const { getTempDir, deleteTempFile } = require('../../utils/tempManager');
+const ffmpegPath = require('../../utils/ffmpegPath');
 
 module.exports = {
     name: 'trim',

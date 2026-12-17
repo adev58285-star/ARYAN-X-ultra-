@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { exec } = require('child_process');
-const ffmpegPath = require('../../utils/media/ffmpegPath');
+const ffmpegPath = require('../../utils/ffmpegPath');
 const axios = require('axios');
 const webp = require('node-webpmux');
-const { getTempDir, deleteTempFile } = require('../../utils/runtime/tempManager');
+const { getTempDir, deleteTempFile } = require('../../utils/tempManager');
 const database = require('../../database');
 
 module.exports = {

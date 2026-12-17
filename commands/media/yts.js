@@ -1,5 +1,4 @@
 const yts = require('yt-search');
-const APIs = require('../../utils/ai/api'); // installs the YouTube-only HTTP header-size override
 
 // yt-search occasionally throws "title.trim is not a function" (or similar)
 // internally when YouTube returns a malformed/shelf-type result (Mix, Shorts,
@@ -9,7 +8,7 @@ async function safeSearch(query, attempt = 1) {
     try {
         return await yts(query);
     } catch (err) {
-        console.error(`[ytsearch] yts() failed (attempt ${attempt}): ${APIs.safeErrorMessage(err)}`);
+        console.error(`[ytsearch] yts() failed (attempt ${attempt}):`, err.stack || err.message);
         if (attempt < 2) {
             // Small delay then retry once — often transient / a single bad shelf item
             await new Promise(r => setTimeout(r, 800));
@@ -46,7 +45,7 @@ module.exports = {
         try {
             searchResults = await safeSearch(query);
         } catch (err) {
-            console.error(`[ytsearch] final failure after retry: ${APIs.safeErrorMessage(err)}`);
+            console.error('[ytsearch] final failure after retry:', err.stack || err.message);
             return extra.reply(
                 '☆━━━━━━━━━━━━━━━☆\n' +
                 '       ★ ERROR ★\n' +
@@ -111,12 +110,12 @@ module.exports = {
                 await extra.reply(resultMessage);
             }
         } catch (error) {
-            console.error(`[ytsearch] result formatting failed: ${APIs.safeErrorMessage(error)}`);
+            console.error('[ytsearch]', error.stack || error.message);
             extra.reply(
                 `☆━━━━━━━━━━━━━━━☆\n` +
                 `       ★ ERROR ★\n` +
                 `☆━━━━━━━━━━━━━━━☆\n` +
-                '◈ The search results could not be displayed. Please try again.'
+                `◈ ${error.message}`
             );
         }
     }

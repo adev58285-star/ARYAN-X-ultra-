@@ -30,7 +30,7 @@ module.exports = {
         
         if (text.toLowerCase().trim() === 'suren' || text.toLowerCase().trim() === 'surrender') {
           const bombBox = game.array.find(v => v.emot === '💥');
-          await extra.reply(`*You surrendered!* 💣\n\nThe bomb was in box number ${bombBox.number}.`);
+          await extra.reply(`*You surrendered!* 💣\n\nThe bomb was in box number ${bombBox.number}.`, { quoted: game.msg });
           clearTimeout(game.timeoutId);
           gameState.delete(sender);
           return;

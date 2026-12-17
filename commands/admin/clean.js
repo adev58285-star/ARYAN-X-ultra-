@@ -4,7 +4,7 @@
 
 module.exports = {
   name: 'clean',
-  aliases: ['purge'],
+  aliases: ['purge', 'clear'],
   category: 'admin',
   description: 'Clean messages (all or from specific user if replied)',
   usage: '.clean <number>',

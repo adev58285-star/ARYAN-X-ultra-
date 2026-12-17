@@ -6,7 +6,7 @@
  */
 
 const database = require('../../database');
-const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage } = require('../../utils/baileys-bridge.js');
 
 const messageStore = new Map();
 const pendingPersistence = new Map();
@@ -26,56 +26,19 @@ const MEDIA_MAP = {
   stickerMessage: 'sticker',
   documentMessage: 'document',
 };
-const VIEW_ONCE_WRAPPERS = [
-  'viewOnceMessageV2Extension',
-  'viewOnceMessageV2',
-  'viewOnceMessage',
-];
-
-function isViewOnceMessage(raw) {
-  let current = raw || {};
-  for (let depth = 0; depth < 8; depth++) {
-    if (VIEW_ONCE_WRAPPERS.some(key => current[key])) return true;
-    const next =
-      current.ephemeralMessage?.message ||
-      current.viewOnceMessageV2Extension?.message ||
-      current.viewOnceMessageV2?.message ||
-      current.viewOnceMessage?.message ||
-      current.documentWithCaptionMessage?.message;
-    if (!next) break;
-    current = next;
-  }
-  return false;
-}
 
 function unwrap(raw) {
-  let current = raw || {};
-  for (let depth = 0; depth < 8; depth++) {
-    const next =
-      current.ephemeralMessage?.message ||
-      current.viewOnceMessageV2Extension?.message ||
-      current.viewOnceMessageV2?.message ||
-      current.viewOnceMessage?.message ||
-      current.documentWithCaptionMessage?.message;
-    if (!next) break;
-    current = next;
-  }
-  return current;
+  return (
+    raw.ephemeralMessage?.message ||
+    raw.viewOnceMessageV2Extension?.message ||
+    raw.viewOnceMessageV2?.message ||
+    raw.viewOnceMessage?.message ||
+    raw
+  );
 }
 
 function recordKey(chatId, messageId) {
   return `${String(chatId)}\u0000${String(messageId)}`;
-}
-
-// WhatsApp can expose one chat through a phone-number JID or a LID JID.
-// The original message and revoke update may use different representations,
-// especially for messages sent by group administrators. Sender role must not
-// affect whether a message is captured or recovered.
-function chatIdCandidates(key = {}) {
-  return [...new Set([
-    key.remoteJid,
-    key.remoteJidAlt,
-  ].filter(value => typeof value === 'string' && value && value !== 'status@broadcast'))];
 }
 
 function normaliseTimestamp(value) {
@@ -87,9 +50,9 @@ function normaliseTimestamp(value) {
 function encodeForDatabase(value, seen = new WeakSet()) {
   if (value === null || value === undefined) return value;
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
-  if (typeof value === 'bigint') return { __juneBigInt: value.toString() };
-  if (Buffer.isBuffer(value)) return { __juneBuffer: value.toString('base64') };
-  if (value instanceof Uint8Array) return { __juneBuffer: Buffer.from(value).toString('base64') };
+  if (typeof value === 'bigint') return { __teddyBigInt: value.toString() };
+  if (Buffer.isBuffer(value)) return { __teddyBuffer: value.toString('base64') };
+  if (value instanceof Uint8Array) return { __teddyBuffer: Buffer.from(value).toString('base64') };
 
   if (Array.isArray(value)) return value.map(item => encodeForDatabase(item, seen));
   if (typeof value !== 'object') return undefined;
@@ -109,10 +72,10 @@ function decodeFromDatabase(value) {
   if (value === null || value === undefined) return value;
   if (Array.isArray(value)) return value.map(decodeFromDatabase);
   if (typeof value !== 'object') return value;
-  if (typeof value.__juneBuffer === 'string') {
-    try { return Buffer.from(value.__juneBuffer, 'base64'); } catch (_) { return null; }
+  if (typeof value.__teddyBuffer === 'string') {
+    try { return Buffer.from(value.__teddyBuffer, 'base64'); } catch (_) { return null; }
   }
-  if (typeof value.__juneBigInt === 'string') return value.__juneBigInt;
+  if (typeof value.__teddyBigInt === 'string') return value.__teddyBigInt;
 
   const output = {};
   for (const [key, item] of Object.entries(value)) output[key] = decodeFromDatabase(item);
@@ -130,7 +93,7 @@ function toPersistentEntry(entry) {
   };
 }
 
-function fromPersistentEntry(payload, storedAt = null) {
+function fromPersistentEntry(payload) {
   if (!payload || typeof payload !== 'object') return null;
   const type = String(payload.type || 'text');
   const mtype = payload.mtype ? String(payload.mtype) : null;
@@ -140,7 +103,6 @@ function fromPersistentEntry(payload, storedAt = null) {
   return {
     sender: String(payload.sender || ''),
     timestamp: normaliseTimestamp(payload.timestamp),
-    storedAt: Number.isFinite(Number(storedAt)) ? Number(storedAt) : null,
     type,
     mtype,
     inner,
@@ -149,7 +111,10 @@ function fromPersistentEntry(payload, storedAt = null) {
 }
 
 function reportPersistenceError(error) {
-  // Anti-delete is intentionally quiet; persistence failures are non-fatal.
+  const now = Date.now();
+  if (now - lastPersistenceErrorAt < 60_000) return;
+  lastPersistenceErrorAt = now;
+  console.error('[ANTIDELETE] SQLite persistence error:', error?.message || error);
 }
 
 function schedulePersistence() {
@@ -161,22 +126,13 @@ function schedulePersistence() {
   persistenceTimer.unref?.();
 }
 
-function queuePersistentMessage(chatId, messageId, entry, persistImmediately = false) {
-  const record = {
+function queuePersistentMessage(chatId, messageId, entry) {
+  pendingPersistence.set(recordKey(chatId, messageId), {
     chatId: String(chatId),
     messageId: String(messageId),
     payload: toPersistentEntry(entry),
-    storedAt: entry.storedAt || Date.now(),
-  };
-  if (persistImmediately) {
-    try {
-      database.saveAntideleteMessage(record.chatId, record.messageId, record.payload, record.storedAt);
-      return;
-    } catch (_) {
-      // Fall through to the retryable queue if the synchronous write fails.
-    }
-  }
-  pendingPersistence.set(recordKey(chatId, messageId), record);
+    storedAt: Date.now(),
+  });
   schedulePersistence();
 }
 
@@ -209,19 +165,11 @@ function getStoredEntry(chatId, messageId) {
 
   try {
     const row = database.getAntideleteMessage(chatId, messageId);
-    return row ? fromPersistentEntry(row.payload, row.storedAt) : null;
+    return row ? fromPersistentEntry(row.payload) : null;
   } catch (error) {
     reportPersistenceError(error);
     return null;
   }
-}
-
-function getStoredEntryForKey(key, messageId) {
-  for (const chatId of chatIdCandidates(key)) {
-    const stored = getStoredEntry(chatId, messageId);
-    if (stored) return { chatId, stored };
-  }
-  return null;
 }
 
 function removeStoredEntry(chatId, messageId) {
@@ -243,12 +191,10 @@ const storeMessage = (msg) => {
   try {
     if (!msg?.key?.id || !msg.message) return;
 
-    const chatIds = chatIdCandidates(msg.key);
-    const chatId = chatIds[0];
-    if (!chatId) return;
+    const chatId = msg.key.remoteJid;
+    if (!chatId || chatId === 'status@broadcast') return;
 
     const sender = msg.key.participant || msg.key.remoteJid;
-    const isViewOnce = isViewOnceMessage(msg.message);
     const inner = unwrap(msg.message);
     const text =
       inner.conversation ||
@@ -263,7 +209,6 @@ const storeMessage = (msg) => {
     const entry = {
       sender,
       timestamp: msg.messageTimestamp,
-      storedAt: Date.now(),
       type: mtype ? MEDIA_MAP[mtype] : 'text',
       mtype: mtype || null,
       inner,
@@ -275,14 +220,7 @@ const storeMessage = (msg) => {
     chatMap.set(msg.key.id, entry);
     if (chatMap.size > 500) chatMap.delete(chatMap.keys().next().value);
 
-    // Keep the primary and alternate JID forms. Revoke updates can use either
-    // form, and this must work regardless of whether the sender is an admin.
-    for (const candidate of chatIds) {
-      if (!messageStore.has(candidate)) messageStore.set(candidate, new Map());
-      messageStore.get(candidate).set(msg.key.id, entry);
-      if (candidate !== chatId) queuePersistentMessage(candidate, msg.key.id, entry, isViewOnce);
-    }
-    queuePersistentMessage(chatId, msg.key.id, entry, isViewOnce);
+    queuePersistentMessage(chatId, msg.key.id, entry);
   } catch (_) {}
 };
 
@@ -418,12 +356,9 @@ const handleDelete = async (sock, revokeItems) => {
     if (!globalMode || globalMode === 'off') return;
 
     for (const item of revokeItems) {
+      const chatId = item.key?.remoteJid;
       const deletedId = item.key?.id;
-      if (!deletedId) continue;
-
-      const found = getStoredEntryForKey(item.key, deletedId);
-      if (!found) continue;
-      const { chatId, stored } = found;
+      if (!chatId || !deletedId || chatId === 'status@broadcast') continue;
 
       const targetJid = globalMode === 'private' && botJid
         ? botJid
@@ -432,10 +367,15 @@ const handleDelete = async (sock, revokeItems) => {
           : null;
       if (!targetJid) continue;
 
+      const stored = getStoredEntry(chatId, deletedId);
+      if (!stored) continue;
+
       await sendRecovered(sock, targetJid, stored, chatId);
       removeStoredEntry(chatId, deletedId);
     }
-  } catch (_) {}
+  } catch (error) {
+    console.error('[ANTIDELETE] handleDelete error:', error.message);
+  }
 };
 
 function getStoreStats() {
@@ -468,10 +408,9 @@ module.exports = {
   category: 'owner',
   description: 'Recover deleted messages',
   usage: USAGE,
-  adminOnly: true,
+  ownerOnly: true,
 
   storeMessage,
-  getStoredEntryForKey,
   handleDelete,
   getStoreStats,
   flush: flushPersistentMessages,
@@ -487,11 +426,9 @@ module.exports = {
 
     if (sub === 'on') {
       const current = getMode();
-      const mode = current === 'private' ? 'private' : 'chat';
+      const mode = 'private';
       database.setAntideleteMode(mode);
-      return reply(mode === 'private'
-        ? '🗑️ Anti-Delete is *ON* (Private). Deleted msgs go to owner DM.'
-        : '🗑️ Anti-Delete is *ON* (Chat). Deleted msgs show in each chat.');
+      return reply('🗑️ Anti-Delete is *ON* (Private). Deleted msgs go to owner DM.');
     }
 
     if (sub === 'chat') {

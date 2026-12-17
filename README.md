@@ -1,3 +1,0 @@
-# Aryanxmdultrabot
-
-Created with ZiptoGit.

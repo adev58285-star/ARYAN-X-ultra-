@@ -33,7 +33,7 @@ function statusLines(prefix) {
 
 module.exports = {
   name: 'setpack',
-  aliases: ['setpackname', 'setstickerpack'],
+  aliases: ['setpackname', 'stickerpack', 'setstickerpack'],
   category: 'owner',
   description: 'Set the sticker pack name and author used on every sticker the bot makes',
   usage: '.setpack name <text> | .setpack author <text> | .setpack reset',

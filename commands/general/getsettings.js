@@ -1,9 +1,8 @@
 /**
  * Settings — flat list showing every setting's current live value.
  */
+const { sendButtons } = require('gifted-btns');
 const database = require('../../database');
-let sendButtons;
-try { ({ sendButtons } = require('../../utils/teddyButtons')); } catch (_) { sendButtons = null; }
 
 const on  = '✅ ON';
 const off = '❌ OFF';
@@ -26,7 +25,6 @@ module.exports = {
             const ownerNums   = [].concat(database.getOwners() || []).map(n => String(n).replace(/\D/g, '')).filter(Boolean);
             const ownerDigits = ownerNums[0] || '';
             const ownerName   = (Array.isArray(database.getOwnerNames()) ? database.getOwnerNames()[0] : database.getOwnerNames()) || ownerDigits || 'N/A';
-            const social       = database.getSocialLinks ? database.getSocialLinks() : database.SOCIAL;
 
             const buttons = [
                 {
@@ -40,14 +38,7 @@ module.exports = {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🔗 GitHub Repo',
-                        url: social?.github || 'https://github.com/aryankingkilalu/ARYAN-MD'
-                    })
-                },
-                {
-                    name: 'cta_url',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: '📸 Instagram',
-                        url: social?.instagram || 'https://instagram.com'
+                        url: database.SOCIAL?.github || 'https://github.com/aryankingkilalu/Ultra-pair-x2'
                     })
                 }
             ];
@@ -66,15 +57,9 @@ module.exports = {
             const autoReact      = database.getBotSetting('autoReact')      || false;
             const autoReactMode  = database.getBotSetting('autoReactMode')  || 'bot';
             const alwaysOnline   = database.getBotSetting('alwaysOnline')   || false;
-            const selfMode       = database.getBotSetting('selfMode')       || false;
             const autoBio          = database.getBotSetting('autoBio') || false;
             const autoDownloadStatus = database.getAutoDownloadStatusSettings();
             const autoDownload     = autoDownloadStatus.enabled;
-            const autoMediaModeRaw = String(database.getBotSetting('autoMediaDownloadMode') || '').toLowerCase();
-            const autoMediaLegacy  = Boolean(database.getBotSetting('autoMediaDownload'));
-            const autoMediaMode    = ['on', 'pm', 'groups'].includes(autoMediaModeRaw)
-                ? autoMediaModeRaw
-                : (autoMediaLegacy ? 'on' : 'off');
             const menuSettings     = database.getMenuSettings();
             const menuImage      = database.getMenuImageSettings();
             const menuStyle      = menuSettings.menuStyle;
@@ -116,12 +101,9 @@ module.exports = {
 
                 `🔹 *prefix* : ${p}\n` +
                 `🔹 *owner* : ${ownerName}\n` +
-                `🔹 *githublink* : ${social?.github || 'not set'}\n` +
-                `🔹 *instagramlink* : ${social?.instagram || 'not set'}\n` +
                 `🔹 *timezone* : ${database.getTimeZone()}\n` +
                 `🔹 *botname* : ${database.getBotSetting('botName')}\n` +
                 `🔹 *botmode* : ${botMode}\n` +
-                `🔹 *selfmode* : ${flag(selfMode)}\n` +
                 `🔹 *alwaysonline* : ${flag(alwaysOnline)}\n` +
                 `🔹 *presence (pm)*     : ${_presLabel(_pres.pm)}\n` +
                 `🔹 *presence (group)*  : ${_presLabel(_pres.group)}\n` +
@@ -130,7 +112,6 @@ module.exports = {
                 `🔹 *autoreact* : ${flag(autoReact)}${autoReact ? ` — ${autoReactMode}` : ''}\n` +
                 `🔹 *autobio* : ${flag(autoBio)}\n` +
                 `🔹 *autodownload* : ${flag(autoDownload)}${autoDownload ? ` — ${autoDownloadStatus.mode}` : ''}\n` +
-                `🔹 *automedia* : ${autoMediaMode === 'off' ? '❌' : '✅'} — ${autoMediaMode}\n` +
                 `🔹 *autostatusview* : ${flag(asvEnabled)}\n` +
                 `🔹 *autostatusreact* : ${flag(asvReact)}\n` +
                 `🔹 *autostatusemoji* : ${emojiDisplay}\n` +
@@ -158,6 +139,7 @@ module.exports = {
 
                 const gs  = database.getGroupSettings(chatId);
                 const antiTagAdmins = database.getAntiTagAdminsSettings(chatId);
+                const antiAll = database.isAntiAllEnabled(chatId);
                 const act = (key) => gs[key] ? ` — ${gs[key]}` : '';
 
                 text +=
@@ -172,9 +154,10 @@ module.exports = {
                     `🔸 *antigif* : ${flag(gs.antigif)}${act('antigifAction')}\n` +
                     `🔸 *anticontact* : ${flag(gs.anticontact)}${act('anticontactAction')}\n` +
                     `🔸 *antibadword* : ${flag(gs.antibadword)}${act('antibadwordAction')}\n` +
-                    `🔸 *antigroupcall* : ${flag(gs.antigroupcall)}${act('antigroupcallAction')}\n` +
+                    `🔸 *antiviewonce* : ${flag(gs.antiviewonce)}\n` +
                     `🔸 *antiforward* : ${flag(gs.antiforward)}\n` +
                     `🔸 *antibot* : ${flag(gs.antibot)}\n` +
+                    `🔸 *antiall* : ${flag(antiAll)}\n` +
                     `🔸 *antivideo* : ${flag(gs.antivideo)}\n` +
                     `🔸 *antidemote* : ${flag(gs.antidemote)}\n` +
                     `🔸 *antipromote* : ${flag(gs.antipromote)}\n` +
@@ -189,16 +172,14 @@ module.exports = {
                     `🔸 *nsfw* : ${flag(gs.nsfw)}\n`;
             }
 
-            if (sendButtons) try {
+            try {
                 await sendButtons(sock, chatId, { text, footer, buttons }, { quoted: msg });
             } catch (buttonError) {
-                // Interactive message internals can lag behind a newer
-                // Baileys release. The settings report must remain usable even
-                // when they are unavailable.
+                // gifted-btns can lag behind a newer Baileys release. The
+                // settings report must remain usable even when interactive
+                // message internals are unavailable.
                 console.error('getsettings interactive buttons unavailable:', buttonError.message);
                 await sock.sendMessage(chatId, { text, footer }, { quoted: msg });
-            } else {
-                await sock.sendMessage(chatId, { text: `${text}\n\n${footer}` }, { quoted: msg });
             }
 
         } catch (error) {
