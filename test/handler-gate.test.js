@@ -7,8 +7,8 @@ const SENT = [];
 const state = { gatePassed: false };
 
 (async () => {
-  const handler = require('/home/user/wdp/handler.js');
-  const database = require('/home/user/wdp/database.js');
+  const handler = require('../handler.js');
+  const database = require('../database.js');
   await database.ready;
 
   const sock = {
@@ -33,7 +33,7 @@ const state = { gatePassed: false };
   await handler.handleMessage(sock, msg);
 
   // Now DISABLE ping and re-run as non-owner → must get the 🚫 message
-  const commandToggle = require('/home/user/wdp/utils/commandToggle.js');
+  const commandToggle = require('../utils/commandToggle.js');
   commandToggle.disable('ping');
   SENT.length = 0;
   await handler.handleMessage(sock, msg);

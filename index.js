@@ -87,7 +87,7 @@ try {
 global.TEDDY_BRAND = Object.freeze({ name: 'ARYAN-X-ULTRA', developer: 'Teddy', developerNumber: '255637518095', newsletterJid: '120363421104812135@newsletter', imageUrl: 'https://files.teddytech.store/f/3dff61ed-4b51-4725-b8e3-1eaa92b594fb.png' });
 
 // ─── ffmpeg wiring ───────────────────────────────────────────────────────────
-// fluent-ffmpeg (utils/sticker.js, commands/owner/groupstatus.js) invokes a
+// fluent-ffmpeg (commands/owner/groupstatus.js) invokes a
 // bare "ffmpeg" by default. Point it at the same resolved binary every other
 // call site uses, and warn loudly at boot if no binary was found at all —
 // otherwise sticker/media conversion fails deep inside a command with a

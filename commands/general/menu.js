@@ -213,19 +213,24 @@ async function getThumbnail() {
     if (brandBuf && brandBuf.length) return brandBuf;
   } catch (_) { /* fall through to bundled defaults */ }
 
-  // 4) Bundled default images (last-resort fallback)
+  // 4) Bundled default image (last-resort fallback). Validate the magic
+  // bytes: placeholder/corrupt files must never be sent as a menu image.
   const defaults = [
     path.join(__dirname, '../../assets/menu1.jpg'),
     path.join(__dirname, '../../utils/bot_image.jpg'),
-    path.join(__dirname, '../../utils/menu2.jpg'),
-    path.join(__dirname, '../../utils/menu3.jpg'),
-    path.join(__dirname, '../../utils/menu4.jpg'),
-    path.join(__dirname, '../../utils/menu5.jpg'),
   ];
-  const available = defaults.filter(p => { try { return fs.existsSync(p); } catch { return false; } });
-  if (!available.length) return null;
-  const picked = available[Math.floor(Math.random() * available.length)];
-  try { return fs.readFileSync(picked); } catch { return null; }
+  const isImage = (buf) => buf && buf.length > 100 && (
+    (buf[0] === 0xff && buf[1] === 0xd8) || // JPEG
+    (buf[0] === 0x89 && buf[1] === 0x50) || // PNG
+    (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')
+  );
+  for (const candidate of defaults) {
+    try {
+      const buf = fs.readFileSync(candidate);
+      if (isImage(buf)) return buf;
+    } catch {}
+  }
+  return null;
 }
 
 module.exports = {
