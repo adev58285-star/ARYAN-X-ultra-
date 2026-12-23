@@ -10,8 +10,6 @@ const path     = require('path');
 const fs       = require('fs');
 const { spawnSync } = require('child_process');
 const crypto   = require('crypto');
-const pgAdapter = require('./utils/aryanDb/pgAdapter');
-const mongoAdapter = require('./utils/aryanDb/mongoAdapter');
 
 const DB_DIR  = path.resolve(process.env.ARYAN_DB_DIR || path.join(__dirname, 'database'));
 const DB_FILE = path.resolve(process.env.ARYAN_DB_FILE || path.join(DB_DIR, 'aryan-ultra.db'));
@@ -43,15 +41,6 @@ const ANTIDELETE_STATUS_MAX_ROWS = Math.floor(positiveNumberEnv(
 ));
 const AUTO_DOWNLOAD_STATUS_HISTORY_MAX_ROWS = Math.floor(positiveNumberEnv(
   'ARYAN_AUTODOWNLOAD_STATUS_HISTORY_MAX_ROWS', 500, { minimum: 50 }
-));
-const REMOTE_SYNC_INTERVAL_MS = positiveNumberEnv(
-  'ARYAN_REMOTE_SYNC_INTERVAL_MS', 30 * 1000, { minimum: 5 * 1000 }
-);
-const REMOTE_SYNC_MAX_ROWS = Math.floor(positiveNumberEnv(
-  'ARYAN_REMOTE_SYNC_MAX_ROWS', 2000, { minimum: 100 }
-));
-const AUTH_MIRROR_DEBOUNCE_MS = Math.floor(positiveNumberEnv(
-  'ARYAN_AUTH_MIRROR_DEBOUNCE_MS', 2000, { minimum: 500 }
 ));
 
 if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
@@ -204,405 +193,10 @@ let lastBackup = null;
 let lastMaintenance = null;
 let maintenanceTimer = null;
 let maintenanceRunning = false;
-let remoteSyncTimer = null;
-let remoteSyncRunning = false;
-let lastRemoteSync = null;
-let authMirrorTimer = null;
-let authMirrorRunning = null;
-let lastAuthMirror = null;
 let shuttingDown = false;
 
-// SQLite remains the synchronous local runtime/cache for legacy bot features.
-// Bot settings use PostgreSQL-first persistence when DATABASE_URL is configured;
-// a failed/unavailable PostgreSQL write falls back to SQLite and is queued for
-// retry. Other remote-mirrored entities retain their existing write-through path.
-const REMOTE_IDENTITY_ARGUMENTS = {
-  mirrorBotSetting: [0],
-  mirrorGroupSettings: [0],
-  mirrorGroupStat: [0, 1],
-  mirrorUser: [0],
-  mirrorWarning: [0, 1],
-  mirrorModerator: [0],
-  mirrorMutedUser: [0, 1],
-  mirrorKV: [0, 1],
-  deleteKV: [0, 1],
-  mirrorAntideleteMessage: [0, 1],
-  deleteAntideleteMessage: [0, 1],
-  mirrorAntideleteStatus: [0],
-  deleteAntideleteStatus: [0],
-  mirrorLidMap: [0, 1],
-  mirrorProfile: [0, 1],
-  mirrorAuthState: [],
-  deleteAuthState: [],
-  deleteLegacyAuthRecord: [],
-};
-
-function getRemoteAdapter(name) {
-  return name === 'postgres'
-    ? pgAdapter
-    : name === 'mongo'
-      ? mongoAdapter
-      : null;
-}
-
-function remoteDedupeKey(adapter, method, args) {
-  const indexes = REMOTE_IDENTITY_ARGUMENTS[method];
-  const identity = indexes ? indexes.map((index) => args[index]) : args;
-  const raw = JSON.stringify({ adapter, method, identity });
-  return crypto.createHash('sha256').update(raw).digest('hex');
-}
-
-function trimRemoteSyncQueue() {
-  if (!db) return 0;
-  try {
-    const total = db.prepare('SELECT COUNT(*) AS count FROM remote_sync_queue').get().count;
-    const excess = Math.max(0, total - REMOTE_SYNC_MAX_ROWS);
-    if (!excess) return 0;
-    const result = db.prepare(`
-      DELETE FROM remote_sync_queue WHERE id IN (
-        SELECT id FROM remote_sync_queue ORDER BY updated_at ASC LIMIT ?
-      )
-    `).run(excess);
-    return result.changes || 0;
-  } catch (_) {
-    return 0;
-  }
-}
-
-function enqueueRemoteSync(adapter, method, args, error = 'adapter-unavailable') {
-  if (!db) return;
-  try {
-    const now = Date.now();
-    const payload = JSON.stringify(args);
-    const dedupeKey = remoteDedupeKey(adapter, method, args);
-    db.prepare(`
-      INSERT INTO remote_sync_queue
-        (adapter, method, payload, dedupe_key, attempts, next_attempt_at, last_error, created_at, updated_at)
-      VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)
-      ON CONFLICT(dedupe_key) DO UPDATE SET
-        payload = excluded.payload,
-        attempts = 0,
-        next_attempt_at = excluded.next_attempt_at,
-        last_error = excluded.last_error,
-        updated_at = excluded.updated_at
-    `).run(adapter, method, payload, dedupeKey, now, String(error).slice(0, 500), now, now);
-    trimRemoteSyncQueue();
-    requestBackup('remote-sync-queued');
-  } catch (_) {}
-}
-
-function invokeRemote(adapterName, adapter, method, args) {
-  const status = adapter?.getStatus?.() || {};
-  if (!status.configured) return;
-  if (!status.available || typeof adapter?.[method] !== 'function') {
-    enqueueRemoteSync(adapterName, method, args, 'adapter-unavailable');
-    return;
-  }
-
-  Promise.resolve(adapter[method](...args))
-    .then((result) => {
-      if (result === null || result === false) {
-        enqueueRemoteSync(adapterName, method, args, 'remote-operation-failed');
-      }
-    })
-    .catch((error) => {
-      enqueueRemoteSync(adapterName, method, args, error?.message || 'remote-operation-error');
-    });
-}
-
-function mirrorRemote(method, ...args) {
-  invokeRemote('postgres', pgAdapter, method, args);
-  invokeRemote('mongo', mongoAdapter, method, args);
-}
-
-function deleteRemoteKV(namespace, key) {
-  mirrorRemote('deleteKV', namespace, key);
-}
-
-function remoteRetryDelay(attempts) {
-  return Math.min(5 * 60 * 1000, 5000 * (2 ** Math.min(6, attempts)));
-}
-
-async function processRemoteSyncQueue(reason = 'scheduled') {
-  if (!db || remoteSyncRunning || shuttingDown) return lastRemoteSync;
-  remoteSyncRunning = true;
-  const summary = { reason, processed: 0, succeeded: 0, deferred: 0, failed: 0, timestamp: Date.now() };
-
-  try {
-    const rows = db.prepare(`
-      SELECT id, adapter, method, payload, attempts
-      FROM remote_sync_queue
-      WHERE next_attempt_at <= ?
-      ORDER BY id ASC
-      LIMIT 50
-    `).all(Date.now());
-
-    const remove = db.prepare('DELETE FROM remote_sync_queue WHERE id = ?');
-    const defer = db.prepare(`
-      UPDATE remote_sync_queue
-      SET attempts = ?, next_attempt_at = ?, last_error = ?, updated_at = ?
-      WHERE id = ?
-    `);
-
-    for (const row of rows) {
-      summary.processed += 1;
-      const adapter = getRemoteAdapter(row.adapter);
-      const status = adapter?.getStatus?.() || {};
-      let args;
-      try { args = JSON.parse(row.payload); } catch (_) { args = null; }
-
-      if (!Array.isArray(args)) {
-        remove.run(row.id);
-        summary.failed += 1;
-        continue;
-      }
-
-      if (!status.available || typeof adapter?.[row.method] !== 'function') {
-        const attempts = Number(row.attempts || 0) + 1;
-        defer.run(attempts, Date.now() + remoteRetryDelay(attempts), 'adapter-unavailable', Date.now(), row.id);
-        summary.deferred += 1;
-        continue;
-      }
-
-      try {
-        const result = await adapter[row.method](...args);
-        if (result === null || result === false) throw new Error('remote-operation-failed');
-        remove.run(row.id);
-        summary.succeeded += 1;
-      } catch (error) {
-        const attempts = Number(row.attempts || 0) + 1;
-        defer.run(
-          attempts,
-          Date.now() + remoteRetryDelay(attempts),
-          String(error?.message || error || 'remote-operation-failed').slice(0, 500),
-          Date.now(),
-          row.id
-        );
-        summary.deferred += 1;
-      }
-    }
-
-    if (summary.succeeded > 0 || summary.failed > 0) requestBackup('remote-sync-processed');
-    lastRemoteSync = summary;
-    return summary;
-  } finally {
-    remoteSyncRunning = false;
-  }
-}
-
-function getRemoteSyncQueueStats() {
-  if (!db) return { pending: 0, due: 0, oldestAt: null, lastRun: lastRemoteSync };
-  try {
-    const now = Date.now();
-    const row = db.prepare(`
-      SELECT COUNT(*) AS pending,
-        SUM(CASE WHEN next_attempt_at <= ? THEN 1 ELSE 0 END) AS due,
-        MIN(created_at) AS oldest_at
-      FROM remote_sync_queue
-    `).get(now);
-    return {
-      pending: Number(row?.pending || 0),
-      due: Number(row?.due || 0),
-      oldestAt: row?.oldest_at || null,
-      lastRun: lastRemoteSync,
-    };
-  } catch (_) {
-    return { pending: 0, due: 0, oldestAt: null, lastRun: lastRemoteSync };
-  }
-}
-
-// ── Plain external auth mirror ─────────────────────────────────────────────
-// This user-selected mode mirrors auth rows directly to configured remote
-// adapters. No encryption key, crypto envelope, or auth-key environment
-// variable is used by this feature.
-function buildRemoteAuthSnapshot() {
-  if (!db) return null;
-
-  try {
-    const sessionCreds = db.prepare(
-      'SELECT key, value, updated_at FROM session_creds ORDER BY key ASC'
-    ).all();
-    const sessionKeys = db.prepare(
-      'SELECT type, id, value, updated_at FROM session_keys ORDER BY type ASC, id ASC'
-    ).all();
-    const sessionAuthMeta = db.prepare(
-      'SELECT key, value FROM session_auth_meta ORDER BY key ASC'
-    ).all();
-    const status = sessionAuthMeta.find((row) => row.key === 'status')?.value;
-
-    // Never overwrite a good remote auth mirror with a partial file-auth
-    // transition. Only a complete, verified local auth state is mirrored.
-    if (!sessionCreds.some((row) => row.key === 'creds') || !sessionKeys.length || status !== 'verified') {
-      return null;
-    }
-
-    return {
-      version: 1,
-      createdAt: Date.now(),
-      sessionCreds,
-      sessionKeys,
-      sessionAuthMeta,
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-function validateRemoteAuthSnapshot(snapshot) {
-  if (!snapshot || snapshot.version !== 1) return null;
-  const creds = Array.isArray(snapshot.sessionCreds) ? snapshot.sessionCreds : null;
-  const keys = Array.isArray(snapshot.sessionKeys) ? snapshot.sessionKeys : null;
-  const meta = Array.isArray(snapshot.sessionAuthMeta) ? snapshot.sessionAuthMeta : null;
-  if (!creds || !keys || !meta || !creds.some((row) => row?.key === 'creds') || !keys.length) return null;
-  if (meta.find((row) => row?.key === 'status')?.value !== 'verified') return null;
-  if (!creds.every((row) => typeof row?.key === 'string' && typeof row?.value === 'string')) return null;
-  if (!keys.every((row) => typeof row?.type === 'string' && typeof row?.id === 'string' && typeof row?.value === 'string')) return null;
-  if (!meta.every((row) => typeof row?.key === 'string' && typeof row?.value === 'string')) return null;
-  return { creds, keys, meta };
-}
-
-function hasConfiguredRemoteAuthMirror() {
-  return [pgAdapter, mongoAdapter]
-    .some((adapter) => Boolean(adapter?.getStatus?.().configured));
-}
-
-function getRemoteAuthMirrorStatus() {
-  return {
-    enabled: hasConfiguredRemoteAuthMirror(),
-    mode: 'plain-remote',
-    lastMirror: lastAuthMirror,
-    queued: Boolean(authMirrorTimer),
-  };
-}
-
-async function mirrorRemoteAuthState(reason = 'scheduled') {
-  if (authMirrorRunning) return authMirrorRunning;
-  if (!hasConfiguredRemoteAuthMirror()) {
-    lastAuthMirror = { ok: false, skipped: 'remote-not-configured', reason, timestamp: Date.now() };
-    return lastAuthMirror;
-  }
-
-  authMirrorRunning = (async () => {
-    try {
-      const snapshot = buildRemoteAuthSnapshot();
-      if (!snapshot) {
-        lastAuthMirror = { ok: false, skipped: 'local-auth-not-verified', reason, timestamp: Date.now() };
-        return lastAuthMirror;
-      }
-
-      mirrorRemote('mirrorAuthState', snapshot);
-      lastAuthMirror = {
-        ok: true,
-        reason,
-        timestamp: Date.now(),
-        credentialRows: snapshot.sessionCreds.length,
-        keyRows: snapshot.sessionKeys.length,
-        metaRows: snapshot.sessionAuthMeta.length,
-      };
-      return lastAuthMirror;
-    } catch (error) {
-      lastAuthMirror = { ok: false, reason, error: error.code || 'mirror-failed', timestamp: Date.now() };
-      return lastAuthMirror;
-    } finally {
-      authMirrorRunning = null;
-    }
-  })();
-
-  return authMirrorRunning;
-}
-
-function scheduleRemoteAuthMirror(reason = 'auth-update') {
-  if (!hasConfiguredRemoteAuthMirror() || shuttingDown) return false;
-  if (authMirrorTimer) clearTimeout(authMirrorTimer);
-  authMirrorTimer = setTimeout(() => {
-    authMirrorTimer = null;
-    void mirrorRemoteAuthState(reason);
-  }, AUTH_MIRROR_DEBOUNCE_MS);
-  authMirrorTimer.unref?.();
-  return true;
-}
-
-async function flushRemoteAuthMirror(reason = 'shutdown') {
-  if (authMirrorTimer) {
-    clearTimeout(authMirrorTimer);
-    authMirrorTimer = null;
-  }
-  return mirrorRemoteAuthState(reason);
-}
-
-async function restoreRemoteAuthState() {
-  if (!db) return { restored: false, skipped: 'database-unavailable' };
-
-  try {
-    const localMeta = db.prepare('SELECT value FROM session_auth_meta WHERE key = ?').get('status');
-    const hasVerifiedLocalAuth = localMeta?.value === 'verified' &&
-      !!db.prepare("SELECT 1 FROM session_creds WHERE key = 'creds'").get();
-    if (hasVerifiedLocalAuth) return { restored: false, skipped: 'local-auth-verified' };
-
-    const candidates = (await Promise.all([
-      typeof pgAdapter.fetchAuthState === 'function' ? pgAdapter.fetchAuthState() : null,
-      typeof mongoAdapter.fetchAuthState === 'function' ? mongoAdapter.fetchAuthState() : null,
-    ])).filter((candidate) => candidate?.snapshot);
-    if (!candidates.length) return { restored: false, skipped: 'no-remote-auth-state' };
-
-    candidates.sort((a, b) => Number(b.updatedAt || b.snapshot?.createdAt || 0) - Number(a.updatedAt || a.snapshot?.createdAt || 0));
-    const source = candidates[0];
-    const snapshot = validateRemoteAuthSnapshot(source.snapshot);
-    if (!snapshot) return { restored: false, skipped: 'invalid-remote-auth-state' };
-
-    const insertCred = db.prepare(`
-      INSERT INTO session_creds (key, value, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `);
-    const insertKey = db.prepare(`
-      INSERT INTO session_keys (type, id, value, updated_at) VALUES (?, ?, ?, ?)
-      ON CONFLICT(type, id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `);
-    const insertMeta = db.prepare(`
-      INSERT INTO session_auth_meta (key, value) VALUES (?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value
-    `);
-
-    const restore = db.transaction(() => {
-      db.prepare('DELETE FROM session_creds').run();
-      db.prepare('DELETE FROM session_keys').run();
-      db.prepare('DELETE FROM session_auth_meta').run();
-      for (const row of snapshot.creds) insertCred.run(row.key, row.value, Number(row.updated_at || Date.now()));
-      for (const row of snapshot.keys) insertKey.run(row.type, row.id, row.value, Number(row.updated_at || Date.now()));
-      for (const row of snapshot.meta) insertMeta.run(row.key, row.value);
-    });
-    restore();
-    requestBackup('remote-auth-mirror-restore');
-
-    return {
-      restored: true,
-      source: source.source || 'remote',
-      credentialRows: snapshot.creds.length,
-      keyRows: snapshot.keys.length,
-      metaRows: snapshot.meta.length,
-    };
-  } catch (error) {
-    return { restored: false, error: error.code || 'remote-auth-restore-failed' };
-  }
-}
-
-function clearRemoteAuthState() {
-  mirrorRemote('deleteAuthState');
-  // Cleanup compatibility records from the prior auth-backup implementation.
-  mirrorRemote('deleteLegacyAuthRecord');
-  lastAuthMirror = { ok: true, cleared: true, timestamp: Date.now() };
-  return true;
-}
-
-function startRemoteSyncQueue() {
-  if (remoteSyncTimer) clearInterval(remoteSyncTimer);
-  remoteSyncTimer = setInterval(() => {
-    void processRemoteSyncQueue('interval');
-  }, REMOTE_SYNC_INTERVAL_MS);
-  remoteSyncTimer.unref?.();
-  const firstRun = setTimeout(() => void processRemoteSyncQueue('startup'), 5000);
-  firstRun.unref?.();
-}
+// SQLite (better-sqlite3, sql.js fallback) is the only database. All bot
+// data, settings and auth state live in local SQL tables below.
 
 function integrityCheck(connection) {
   try {
@@ -1016,19 +610,6 @@ const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_antidelete_messages_stored_at ON antidelete_messages(stored_at);
   CREATE INDEX IF NOT EXISTS idx_antidelete_statuses_stored_at ON antidelete_statuses(stored_at);
 
-  CREATE TABLE IF NOT EXISTS remote_sync_queue (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    adapter         TEXT NOT NULL,
-    method          TEXT NOT NULL,
-    payload         TEXT NOT NULL,
-    dedupe_key      TEXT NOT NULL UNIQUE,
-    attempts        INTEGER NOT NULL DEFAULT 0,
-    next_attempt_at INTEGER NOT NULL,
-    last_error      TEXT,
-    created_at      INTEGER NOT NULL,
-    updated_at      INTEGER NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_remote_sync_queue_due ON remote_sync_queue(next_attempt_at);
 
   CREATE TABLE IF NOT EXISTS lid_map (
     direction TEXT NOT NULL,
@@ -1142,7 +723,6 @@ async function initializeDatabase() {
   }, DB_BACKUP_INTERVAL_MS);
   backupInterval.unref?.();
   startDatabaseMaintenance();
-  startRemoteSyncQueue();
 
   return db;
 }
@@ -1196,7 +776,6 @@ async function flushBackup() {
   clearTimeout(backupTimer);
   clearInterval(backupInterval);
   clearInterval(maintenanceTimer);
-  clearInterval(remoteSyncTimer);
   if (dirtyRevision > backedUpRevision) {
     await createAtomicBackup('shutdown');
   }
@@ -1254,10 +833,6 @@ function pruneAntideleteData() {
   });
   prune();
 
-  // Keep remote mirrors tidy too. These calls are non-blocking and are routed
-  // through the durable mirror queue when a configured adapter is unavailable.
-  for (const row of messages) mirrorRemote('deleteAntideleteMessage', row.chat_id, row.message_id);
-  for (const row of statuses) mirrorRemote('deleteAntideleteStatus', row.status_id);
 
   return { messages: messages.length, statuses: statuses.length };
 }
@@ -1267,7 +842,6 @@ async function runDatabaseMaintenance(reason = 'scheduled') {
   maintenanceRunning = true;
   try {
     const pruned = pruneAntideleteData();
-    const remoteSync = await processRemoteSyncQueue('maintenance');
     let checkpointed = false;
     if (dbDriver === 'better-sqlite3') {
       try {
@@ -1284,7 +858,6 @@ async function runDatabaseMaintenance(reason = 'scheduled') {
       removedMessages: pruned.messages,
       removedStatuses: pruned.statuses,
       checkpointed,
-      remoteSync,
     };
     if (removed > 0) {
       console.log(`[DB] Maintenance removed ${removed} expired/excess antidelete record(s).`);
@@ -1611,7 +1184,6 @@ const updateGroupSettings = (groupId, updates = {}) => {
 
   stmts.upsertGroupSettings.run(groupId, serial(settings));
   requestBackup('group-settings');
-  mirrorRemote('mirrorGroupSettings', groupId, settings);
   return settings;
 };
 
@@ -1624,7 +1196,6 @@ const getUser = (userId) => {
 const updateUser = (userId, data) => {
   stmts.upsertUser.run(userId, serial(data));
   requestBackup('user-update');
-  mirrorRemote('mirrorUser', userId, data);
 };
 
 // ── Warnings ──────────────────────────────────────────────────────────────
@@ -1639,10 +1210,6 @@ const addWarning = (groupId, userId, reason = '') => {
   const entries = [...(current.entries || []), { reason, timestamp: Date.now() }];
   stmts.upsertWarning.run(groupId, userId, current.count + 1, serial(entries));
   requestBackup('warning-add');
-  mirrorRemote('mirrorWarning', groupId, userId, {
-    count: current.count + 1,
-    entries,
-  });
   return current.count + 1;
 };
 
@@ -1651,22 +1218,16 @@ const removeWarning = (groupId, userId) => {
   if (current.count <= 0) return 0;
   stmts.upsertWarning.run(groupId, userId, current.count - 1, serial(current.entries));
   requestBackup('warning-remove');
-  mirrorRemote('mirrorWarning', groupId, userId, {
-    count: current.count - 1,
-    entries: current.entries,
-  });
   return current.count - 1;
 };
 
 const clearWarnings = (groupId, userId) => {
   if (userId) {
     stmts.deleteWarning.run(groupId, userId);
-    mirrorRemote('mirrorWarning', groupId, userId, { count: 0, entries: [] });
   } else {
     const currentRows = stmts.getWarningsForGroup.all(groupId);
     stmts.clearWarnings.run(groupId);
     for (const row of currentRows) {
-      mirrorRemote('mirrorWarning', groupId, row.user_id, { count: 0, entries: [] });
     }
   }
   requestBackup('warning-clear');
@@ -1675,13 +1236,13 @@ const clearWarnings = (groupId, userId) => {
 
 // ── Moderators ────────────────────────────────────────────────────────────
 const getModerators = () => stmts.getModerators.all().map(row => row.user_id);
-const addModerator = (userId) => { stmts.addModerator.run(userId); requestBackup('moderator-add'); mirrorRemote('mirrorModerator', userId, true); return true; };
-const removeModerator = (userId) => { stmts.removeModerator.run(userId); requestBackup('moderator-remove'); mirrorRemote('mirrorModerator', userId, false); return true; };
+const addModerator = (userId) => { stmts.addModerator.run(userId); requestBackup('moderator-add'); return true; };
+const removeModerator = (userId) => { stmts.removeModerator.run(userId); requestBackup('moderator-remove'); return true; };
 const isModerator = (userId) => !!stmts.isModerator.get(userId);
 
 // ── Muted Users ───────────────────────────────────────────────────────────
-const muteUser = (groupId, userId) => { stmts.muteUser.run(groupId, userId); requestBackup('mute-user'); mirrorRemote('mirrorMutedUser', groupId, userId, true); return true; };
-const unmuteUser = (groupId, userId) => { stmts.unmuteUser.run(groupId, userId); requestBackup('unmute-user'); mirrorRemote('mirrorMutedUser', groupId, userId, false); return true; };
+const muteUser = (groupId, userId) => { stmts.muteUser.run(groupId, userId); requestBackup('mute-user'); return true; };
+const unmuteUser = (groupId, userId) => { stmts.unmuteUser.run(groupId, userId); requestBackup('unmute-user'); return true; };
 const isUserMuted = (groupId, userId) => !!stmts.isUserMuted.get(groupId, userId);
 const getMutedUsers = (groupId) => stmts.getMutedUsers.all(groupId).map(row => row.user_id);
 
@@ -1717,48 +1278,14 @@ const getBotSetting = (key) => {
   return cloneIfMutable(value);
 };
 
-// Serialize writes per setting key so a slow PostgreSQL request cannot allow
-// an older value to overwrite a newer one. The in-memory cache is updated
-// synchronously for immediate command consistency; durable persistence then
-// attempts PostgreSQL first and writes the local SQLite fallback/cache either
-// after success or immediately after a PostgreSQL failure.
+// Serialize writes per setting key so an older value cannot overwrite a
+// newer one. The cache updates synchronously; SQLite is the durable store.
 const pendingBotSettingWrites = new Map();
 
 async function persistBotSettingPrimary(key, value) {
-  const pgStatus = pgAdapter.getStatus();
-  if (pgStatus.configured) {
-    let pgSaved = false;
-    if (pgStatus.available) {
-      try {
-        const result = await pgAdapter.mirrorBotSetting(key, value);
-        pgSaved = result !== null && result !== false;
-      } catch (error) {
-        console.warn(`[DB] PostgreSQL settings write failed for ${key}: ${error.message}`);
-      }
-    }
-
-    // Always keep a local recovery copy. If PostgreSQL failed, this is the
-    // active fallback and the existing retry queue will replay it later.
-    try {
-      stmts.setBotSetting.run(key, serial(value));
-      requestBackup(pgSaved ? 'bot-setting-local-cache' : 'bot-setting-sqlite-fallback');
-    } catch (error) {
-      if (pgSaved) {
-        console.warn(`[DB] PostgreSQL saved setting ${key}, but SQLite backup failed: ${error.message}`);
-      } else {
-        throw error;
-      }
-    }
-
-    if (!pgSaved) enqueueRemoteSync('postgres', 'mirrorBotSetting', [key, value], pgStatus.available ? 'postgres-write-failed' : 'postgres-unavailable');
-    return pgSaved;
-  }
-
-  // No PostgreSQL URL configured: preserve the original SQLite-only behavior.
   stmts.setBotSetting.run(key, serial(value));
   requestBackup('bot-setting');
-  mirrorRemote('mirrorBotSetting', key, value);
-  return false;
+  return true;
 }
 
 const setBotSetting = (key, value) => {
@@ -2296,8 +1823,8 @@ function pickEmoji(settings) { return (settings.randomEmoji && settings.emojiPoo
 
 // ── KV Store ──────────────────────────────────────────────────────────────
 const getKV = (namespace, key, fallback = null) => { const row = stmts.getKV.get(namespace, key); if (!row) return fallback; return parse(row.value, fallback); };
-const setKV = (namespace, key, value) => { stmts.setKV.run(namespace, key, serial(value)); requestBackup('kv'); mirrorRemote('mirrorKV', namespace, key, value); return true; };
-const delKV = (namespace, key) => { stmts.delKV.run(namespace, key); requestBackup('kv-delete'); deleteRemoteKV(namespace, key); return true; };
+const setKV = (namespace, key, value) => { stmts.setKV.run(namespace, key, serial(value)); requestBackup('kv'); return true; };
+const delKV = (namespace, key) => { stmts.delKV.run(namespace, key); requestBackup('kv-delete'); return true; };
 const getAllKV = (namespace) => { const rows = stmts.allKV.all(namespace); const out = {}; for (const { key, value } of rows) out[key] = parse(value); return out; };
 
 // ── Session error retry state ──────────────────────────────────────────────
@@ -2341,7 +1868,6 @@ const getGroupStat = (groupId, date) => {
 const saveGroupStat = (groupId, date, data) => {
   stmts.insertGroupStat.run(String(groupId), String(date), serial(data || {}));
   requestBackup('group-stat');
-  mirrorRemote('mirrorGroupStat', groupId, date, data);
   return true;
 };
 const getAllGroupStats = (groupId) => stmts.getAllGroupStats.all(String(groupId))
@@ -2350,7 +1876,6 @@ const getAllGroupStats = (groupId) => stmts.getAllGroupStats.all(String(groupId)
 const saveAntideleteMessage = (chatId, messageId, payload, storedAt = Date.now()) => {
   stmts.saveAntideleteMessage.run(String(chatId), String(messageId), serial(payload || {}), Number(storedAt));
   requestBackup('antidelete-message');
-  mirrorRemote('mirrorAntideleteMessage', chatId, messageId, payload, storedAt);
   return true;
 };
 const getAntideleteMessage = (chatId, messageId) => {
@@ -2364,25 +1889,21 @@ const getAntideleteMessages = () => stmts.getAntideleteMessages.all()
 const deleteAntideleteMessage = (chatId, messageId) => {
   stmts.deleteAntideleteMessage.run(String(chatId), String(messageId));
   requestBackup('antidelete-message-delete');
-  mirrorRemote('deleteAntideleteMessage', chatId, messageId);
   return true;
 };
 const saveAntideleteStatus = (statusId, payload, storedAt = Date.now()) => {
   stmts.saveAntideleteStatus.run(String(statusId), serial(payload || {}), Number(storedAt));
   requestBackup('antidelete-status');
-  mirrorRemote('mirrorAntideleteStatus', statusId, payload, storedAt);
   return true;
 };
 const getAntideleteStatuses = () => stmts.getAntideleteStatuses.all()
   .map(row => ({ statusId: row.status_id, payload: parse(row.payload, {}), storedAt: row.stored_at }));
 const deleteAntideleteStatus = (statusId) => {
   stmts.deleteAntideleteStatus.run(String(statusId));
-  mirrorRemote('deleteAntideleteStatus', statusId);
   return true;
 };
 const saveLidMap = (direction, user, value, updatedAt = Date.now()) => {
   stmts.saveLidMap.run(String(direction), String(user), String(value), Number(updatedAt));
-  mirrorRemote('mirrorLidMap', direction, user, value, updatedAt);
   return true;
 };
 const getLidMaps = () => stmts.getLidMaps.all();
@@ -2398,14 +1919,6 @@ const recordRuntimeTelemetry = (eventType, eventKey, payload = {}, timestamp = D
   const serializedPayload = serial(payload || {});
   stmts.upsertRuntimeTelemetry.run(type, key, serializedPayload, now, now);
   const summary = stmts.getRuntimeTelemetryEntry.get(type, key);
-  mirrorRemote('mirrorKV', 'runtime_telemetry', `${type}:${key}`, {
-    eventType: type,
-    eventKey: key,
-    payload: payload || {},
-    count: summary?.count || 1,
-    firstSeen: summary?.first_seen || now,
-    lastSeen: summary?.last_seen || now,
-  });
   requestBackup('runtime-telemetry');
   return true;
 };
@@ -2452,7 +1965,6 @@ function saveProfile(botId, userId, profile) {
   profile.messageCount = (profile.messageCount || 0) + 1;
   stmts.saveProfile.run(bId, uId, serial(profile));
   requestBackup('chat-profile');
-  mirrorRemote('mirrorProfile', bId, uId, profile);
 }
 
 function learnFromMessage(text, profile) {
@@ -2497,16 +2009,13 @@ async function shutdownDatabase() {
     try {
       console.log('[DB] 🔄 Shutting down...');
       await ready;
-      // Do not exit while a PostgreSQL-first settings write is still in flight.
+      // Do not exit while a settings write is still in flight.
       if (pendingBotSettingWrites.size) {
         await Promise.allSettled([...pendingBotSettingWrites.values()]);
       }
-      await flushRemoteAuthMirror('shutdown');
       await flushBackup();
     } finally {
       try { db?.close(); } catch (_) {}
-      try { await pgAdapter.close(); } catch (_) {}
-      try { await mongoAdapter.close(); } catch (_) {}
       console.log('[DB] ✅ Closed');
     }
   })();
@@ -2560,10 +2069,7 @@ function getDatabaseHealth() {
       lastIntegrity: integrity,
       lastBackup,
       maintenance: lastMaintenance,
-      remoteSync: getRemoteSyncQueueStats(),
-      authMirror: getRemoteAuthMirrorStatus(),
-      postgres: pgAdapter.getStatus(),
-       mongo: mongoAdapter.getStatus(),
+      sqlite: { configured: true, available: true, driver: dbDriver },
 
       // Stable diagnostics API consumed by index.js /health/details.
       databaseSizeBytes: stats.size,
@@ -2585,10 +2091,7 @@ function getDatabaseHealth() {
       lastIntegrity: integrity,
       lastBackup,
       maintenance: lastMaintenance,
-      remoteSync: getRemoteSyncQueueStats(),
-      authMirror: getRemoteAuthMirrorStatus(),
-      postgres: pgAdapter.getStatus(),
-       mongo: mongoAdapter.getStatus(),
+      sqlite: { configured: true, available: true, driver: dbDriver },
       databaseSizeBytes: 0,
       backupSizeBytes,
       backupExists,
@@ -2602,95 +2105,6 @@ function getDatabaseHealth() {
 function markDatabaseDirty(reason = 'manual-mark') {
   const normalizedReason = String(reason || 'manual-mark').slice(0, 80);
   requestBackup(normalizedReason);
-  if (/^(auth|session)/i.test(normalizedReason)) {
-    scheduleRemoteAuthMirror(normalizedReason);
-  }
-}
-
-// Push local durable config up to the remote mirror.
-//
-// The per-write mirror only fires when the remote is reachable. Anything
-// changed while it was down never arrives, and although failures queue in
-// remote_sync_queue, that table lives in the local database — so wiping
-// ./database/ loses the queue along with everything else. A deployment can
-// therefore end up with settings locally that the mirror has never seen.
-//
-// Every mirror call is an upsert keyed on (bot_id, key), so re-pushing is
-// harmless and idempotent. Scoped to durable configuration; per-message data
-// like warnings and stats is left to the normal write path.
-function backfillRemote() {
-  if (!db) return { pushed: 0, skipped: 'database-unavailable' };
-  const counts = { botSettings: 0, groups: 0, moderators: 0 };
-
-  try {
-    for (const [key, value] of Object.entries(getStoredBotSettings())) {
-      mirrorRemote('mirrorBotSetting', key, value);
-      counts.botSettings++;
-    }
-  } catch (_) {}
-
-  try {
-    for (const row of db.prepare('SELECT group_id, settings FROM groups').all()) {
-      mirrorRemote('mirrorGroupSettings', row.group_id, parse(row.settings, {}));
-      counts.groups++;
-    }
-  } catch (_) {}
-
-  try {
-    for (const row of stmts.getModerators.all()) {
-      mirrorRemote('mirrorModerator', row.user_id, true);
-      counts.moderators++;
-    }
-  } catch (_) {}
-
-  const pushed = counts.botSettings + counts.groups + counts.moderators;
-  return { pushed, ...counts };
-}
-
-async function restoreFromPostgres() {
-  const result = await pgAdapter.restoreIntoSQLite(db);
-  // Rows are written directly into SQLite here, bypassing setBotSetting, so
-  // any cached value may now be stale.
-  clearBotSettingsCache();
-  if (result?.restored > 0) requestBackup('postgres-restore');
-  return result;
-}
-
-async function restoreFromMongo() {
-  const result = await mongoAdapter.restoreIntoSQLite(db);
-  clearBotSettingsCache();
-  if (result?.restored > 0) requestBackup('mongo-restore');
-  return result;
-}
-
-// ─── Database Reset ────────────────────────────────────────────────────────────
-// Wipes every bot-data table locally AND the matching remote mirror records, so
-// the reset survives a restart (the remote restore only fills "missing" local
-// rows and would otherwise re-seed deleted data on reboot).
-async function clearRemoteData(includeSession = false) {
-  const kinds = [
-    'bot-setting', 'group-settings', 'group-stat', 'user', 'warning',
-    'moderator', 'muted-user', 'kv', 'antidelete-message',
-    'antidelete-status', 'chat-profile', 'lid-map',
-  ];
-  const details = [];
-  let remoteCleared = false;
-  for (const kind of kinds) {
-    try {
-      const r1 = await mongoAdapter.clearKind(kind);
-      if (r1 && r1.ok) remoteCleared = true;
-      details.push(`mongo:${kind}=${r1 ? r1.deleted : 'n/a'}`);
-    } catch (_) { details.push(`mongo:${kind}=err`); }
-    try {
-      const r2 = await pgAdapter.clearKind(kind);
-      if (r2 && r2.ok) remoteCleared = true;
-      details.push(`pg:${kind}=${r2 ? r2.deleted : 'n/a'}`);
-    } catch (_) { details.push(`pg:${kind}=err`); }
-  }
-  if (includeSession) {
-    try { await clearRemoteAuthState(); remoteCleared = true; } catch (_) {}
-  }
-  return { remoteCleared, details };
 }
 
 async function resetDatabase(opts = {}) {
@@ -2714,7 +2128,7 @@ async function resetDatabase(opts = {}) {
     'warnings', 'moderators', 'muted_users', 'kv_store',
     'antidelete_messages', 'antidelete_statuses', 'status_downloads',
     'group_stats', 'groups', 'users', 'chat_profiles', 'lid_map',
-    'runtime_telemetry', 'bot_settings', 'remote_sync_queue',
+    'runtime_telemetry', 'bot_settings',
   ];
   if (includeSession) {
     tables.push('session', 'session_creds', 'session_keys', 'session_auth_meta');
@@ -2745,7 +2159,7 @@ async function resetDatabase(opts = {}) {
     if (preserved.ownerName !== undefined) setBotSetting('ownerName', preserved.ownerName);
   }
 
-  const remote = await clearRemoteData(includeSession);
+  const remote = { remoteCleared: false, details: [] };
   try { requestBackup('reset-database'); } catch (_) {}
   try { vacuumDatabase(); } catch (_) {}
   return { localCleared, includeSession, includeOwner, ownerPreserved: !!preserved, remote };
@@ -2788,13 +2202,8 @@ module.exports = {
   loadProfile, saveProfile, learnFromMessage, buildProfileContext, getPersonalizedGreeting,
   runIntegrityCheck, getDatabaseHealth, createBackup: () => createAtomicBackup('manual'), flushBackup, shutdownDatabase, markDatabaseDirty,
   runDatabaseMaintenance, vacuumDatabase, pruneAntideleteData,
-  processRemoteSyncQueue, getRemoteSyncQueueStats,
-  getRemoteAuthMirrorStatus, scheduleRemoteAuthMirror, flushRemoteAuthMirror,
-  mirrorRemoteAuthState, restoreRemoteAuthState, clearRemoteAuthState,
-  restoreFromPostgres, restoreFromMongo, backfillRemote,
   resetDatabase,
-  getPostgresStatus: pgAdapter.getStatus, getMongoStatus: mongoAdapter.getStatus,
-  getBotId: pgAdapter.getBotId,
+  getBotId: () => ARYAN_BOT_ID,
 };
 
 Object.defineProperty(module.exports, '_db', {

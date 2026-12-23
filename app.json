@@ -25,7 +25,7 @@
   },
   "env": {
     "SESSION_ID": {
-      "description": "SESSION_ID",
+      "description": "Base64 session ID, prefixless or Aryan:~<base64> (Aryran:~ also accepted). Legacy ARYAN-X:~ handles still work.",
       "required": true,
       "value": ""
     },

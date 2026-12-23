@@ -9,7 +9,7 @@
  *   .resetbot confirm               -> resets DATA only (keeps the WhatsApp login)
  *   .resetbot confirm --session     -> also clears the login session (bot re-pairs)
  *
- * The reset clears both the local SQLite tables and the remote TeddyDB mirror,
+ * The reset clears the local SQLite tables,
  * so the data does not get re-seeded on the next restart.
  */
 
@@ -64,7 +64,6 @@ module.exports = {
       const lines = [
         '✅ *Database reset complete*\n',
         '🗄️ *Local tables cleared:* ' + (result.localCleared ? result.localCleared.length : 0),
-        '☁️ *Remote mirror cleared:* ' + (result.remote && result.remote.remoteCleared ? 'yes' : 'no / not configured'),
       ];
       lines.push('');
       lines.push(result.ownerPreserved
@@ -74,7 +73,7 @@ module.exports = {
       if (includeSession) {
         lines.push('');
         lines.push('🔑 *Login session cleared locally.*');
-        lines.push('☁️ Note: SESSION_ID is still set, so the bot will re-fetch this session from the Session Server on next start. To fully switch accounts, clear SESSION_ID in .env first and re-pair.');
+        lines.push('☁️ Note: SESSION_ID is still set, so the bot will restore this session on next start. To fully switch accounts, clear SESSION_ID in .env first and re-pair.');
       } else {
         lines.push('');
         lines.push('🔑 Login session kept — bot stays connected.');

@@ -1,16 +1,16 @@
 'use strict';
 
 /**
- * Session Server client — ARYAN-X:~ Session IDs only.
+ * Session ID client.
  *
- * The Session Server mints handles of the form "ARYAN-X:~<4-20 letters/digits>"
- * (default 6) and serves the raw session blob at GET /session/<handle>.
- * The bot stores nothing server-side beyond the handle in SESSION_ID; the
- * blob is fetched on demand and restored into local SQLite.
+ * Primary form: base64 session data, prefixless or with Aryan:~ / Aryran:~
+ * (see sessionId.js) — decoded locally and restored into SQLite, no server.
+ * Legacy short ARYAN-X:~ handles are still fetched from the Session Server.
  */
 
 const crypto = require('crypto');
 const zlib = require('zlib');
+const sessionIdCodec = require('./sessionId');
 
 let BufferJSON = null;
 try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
@@ -50,13 +50,12 @@ const handleBody = (value) => String(value || '').trim().replace(HANDLE_BODY_STR
 function describeHandleProblem(value) {
   const raw = String(value || '').trim();
   if (!raw) return 'empty';
-  const match = raw.match(/^ARYAN-X:?~?:?/i);
-  if (!match) return 'missing ARYAN-X:~ prefix (expected ARYAN-X:~ + 4-20 letters/digits)';
-  const body = raw.slice(match[0].length);
-  if (body.length < 4 || body.length > 20) return `bad length (${body.length} after ~, expected 4-20)`;
-  if (!/^[A-Za-z0-9]+$/.test(body)) return 'bad charset (only letters/digits allowed after ARYAN-X:~)';
-  return 'valid (no problem detected)';
+  if (sessionIdCodec.isSupportedSessionId(raw)) return 'valid (no problem detected)';
+  return 'expected base64 session data, optionally prefixed with Aryan:~ (Aryran:~ also accepted), or a legacy ARYAN-X:~ handle';
 }
+
+const isSupportedSessionId = sessionIdCodec.isSupportedSessionId;
+const isBase64SessionId = sessionIdCodec.isBase64SessionId;
 
 function getServerUrl() {
   const override = String(
@@ -70,12 +69,12 @@ function getServerUrl() {
 
 function getConfiguredToken() {
   const sessionId = String(process.env.SESSION_ID || '').trim();
-  return isTeddyHandle(sessionId) ? sessionId : '';
+  return isSupportedSessionId(sessionId) ? sessionId : '';
 }
 
 function isTokenModeActive() {
   if (state.offlineMode) return false;
-  return isTeddyHandle(getConfiguredToken());
+  return isSupportedSessionId(getConfiguredToken());
 }
 
 function markOfflineMode() {
@@ -89,8 +88,8 @@ function sha256Hex(value) {
 // Stable 12-hex identity suffix derived from the Session ID (bot_id partition).
 function handleBotIdSuffix(value) {
   const raw = String(value || '').trim();
-  if (!isTeddyHandle(raw)) return null;
-  return sha256Hex(handleBody(raw)).slice(0, 12);
+  if (!isSupportedSessionId(raw)) return null;
+  return sessionIdCodec.fingerprintSessionId(raw).slice(0, 12);
 }
 
 // ─── Module state ───────────────────────────────────────────────────────────
@@ -116,8 +115,8 @@ async function authenticate({ db = null } = {}) {
 
   const token = getConfiguredToken();
   const serverUrl = getServerUrl();
-  if (!isTeddyHandle(token)) {
-    throw new SessionServerError('No valid ARYAN-X:~ Session ID configured in SESSION_ID');
+  if (!isSupportedSessionId(token)) {
+    throw new SessionServerError('No valid Session ID configured in SESSION_ID');
   }
   if (!serverUrl) throw new SessionServerError('Session Server URL is not configured');
 
@@ -218,8 +217,19 @@ function filesToSnapshot(files) {
 
 async function fetchAndRestoreSnapshot(db) {
   const handle = getConfiguredToken();
-  if (!isTeddyHandle(handle)) {
-    throw new SessionServerError('No valid ARYAN-X:~ Session ID configured in SESSION_ID');
+  if (!isSupportedSessionId(handle)) {
+    throw new SessionServerError('No valid Session ID configured in SESSION_ID');
+  }
+  // Base64 Session IDs (prefixless / Aryan:~ / Aryran:~) decode locally.
+  const local = sessionIdCodec.decodeSessionId(handle);
+  if (local) {
+    const snapshot = local.files ? filesToSnapshot(local.files) : local;
+    if (!snapshot) throw new SessionServerError('Session ID contains invalid session data', { code: 'session_state_missing' });
+    state.offlineMode = true;
+    state.leaseToken = null;
+    state.leaseExpiresAt = 0;
+    const restored = restoreSnapshotIntoSQLite(db, snapshot);
+    return { ...restored, version: null, sessionId: null, source: 'base64' };
   }
   const serverUrl = getServerUrl();
   let response;
@@ -287,6 +297,10 @@ module.exports = {
   HANDLE_PATTERN,
   DEFAULT_SESSION_SERVER_URL,
   isTeddyHandle,
+  isSupportedSessionId,
+  isBase64SessionId,
+  decodeSessionId: sessionIdCodec.decodeSessionId,
+  fingerprintSessionId: sessionIdCodec.fingerprintSessionId,
   describeHandleProblem,
   getServerUrl,
   getConfiguredToken,

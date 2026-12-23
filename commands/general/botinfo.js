@@ -51,7 +51,7 @@ const formatAgo = (timestamp) => {
     return `${Math.floor(s / 86400)}d ago`;
 };
 
-const remoteLabel = (status) => {
+const sqliteLabel = (status) => {
     if (!status?.configured) return 'not set';
     if (status.available) return 'connected';
     return 'unavailable';
@@ -84,16 +84,14 @@ const getDatabaseLines = () => {
         return {
             engine,
             backup,
-            postgres: remoteLabel(health.postgres),
-            mongo: remoteLabel(health.mongo),
+            sqlite: sqliteLabel(health.sqlite),
             session,
         };
     } catch (_) {
         return {
             engine: 'SQLite unknown',
             backup: 'unknown',
-            postgres: 'unknown',
-            mongo: 'unknown',
+            sqlite: 'unknown',
             session: 'unknown',
         };
     }
@@ -152,8 +150,7 @@ module.exports = {
 
             `➥ Engine    ➜ ${dbInfo.engine}\n` +
             `➥ Backup    ➜ ${dbInfo.backup}\n` +
-            `➥ Postgres  ➜ ${dbInfo.postgres}\n` +
-            `➥ Mongo     ➜ ${dbInfo.mongo}\n` +
+            `➥ SQLite    ➜ ${dbInfo.sqlite}\n` +
             `➥ Session   ➜ ${dbInfo.session}\n\n` +
 
             `┗━━━━━━━━━━━━━━━━`

@@ -222,8 +222,6 @@ const {
     createDiskManager,
 } = require('./utils/aryanDb/runtimeProtection')
 const teddyDatabase = require('./database')
-const pgAdapter = require('./utils/aryanDb/pgAdapter')
-const mongoAdapter = require('./utils/aryanDb/mongoAdapter')
 const replayDrain = require('./utils/aryanDb/replayDrain')
 const {
     useSQLiteAuthState,
@@ -331,13 +329,6 @@ function startupTogglePair(leftLabel, leftEnabled, rightLabel, rightEnabled) {
     const left = `${chalk.gray(startupFit(leftLabel, 12))} ${startupToggleValue(leftEnabled)}`
     const right = `${chalk.gray(startupFit(rightLabel, 12))} ${startupToggleValue(rightEnabled)}`
     return `│  ${left} ${chalk.gray('│')} ${right}`
-}
-
-function normalizeStartupPostgres(postgres = {}) {
-    if (postgres.available || postgres.ready) {
-        return { ...postgres, status: 'connected', label: 'connected' }
-    }
-    return { ...postgres, status: 'disabled', label: 'not set' }
 }
 
 function getStartupToggleState() {
@@ -580,8 +571,7 @@ const envPath = path.join(process.cwd(), '.env')
 if (!fs.existsSync(envPath)) {
     const defaultEnv = [
         '# ARYAN-X-ULTRA — Environment Variables',
-        `# Official session mechanism: pair at ${sessionServer.getServerUrl()}/pair`,
-        '# and paste your ARYAN-X:~ Session ID here.',
+        '# Paste base64 session data here, prefixless or as Aryan:~<base64>.',
         'SESSION_ID=',
         '',
         '# Optional: override bot port (default 5000)',
@@ -671,8 +661,6 @@ function clearSessionFiles() {
         global.errorRetryCount = 0
         clearSession()
         clearSQLiteAuth(teddyDatabase._db, 'session-cleared')
-        // Prevent an older remote auth state from lingering after a deliberate logout.
-        teddyDatabase.clearRemoteAuthState()
         clearSessionIdFingerprint()
         teddyDatabase.markDatabaseDirty('session-cleared')
         log('[ SESSION ] files cleared successfully.', 'green')
@@ -733,7 +721,7 @@ function sessionExists() {
 }
 
 function fingerprintSessionId(sessionId) {
-    return crypto.createHash('sha256').update(String(sessionId)).digest('hex')
+    return sessionServer.fingerprintSessionId(sessionId)
 }
 
 function hasUsableFileSession() {
@@ -815,10 +803,9 @@ function quarantineCurrentSessionForReplacement() {
 }
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
-// Only accepted format: ARYAN-X:~+ 4-20 letters/digits. Legacy prefixes were retired.
-
-// Session ID format: ARYAN-X:~ + 4-20 letters/digits (minted by the Session Server).
-const SESSION_ID_PREFIX_RE = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i
+// Accepted: base64 session data prefixless, Aryan:~<base64>, Aryran:~<base64>
+// (typo form), plus legacy short ARYAN-X:~ Session Server handles.
+const SESSION_ID_PREFIX_RE = { test: (value) => sessionServer.isSupportedSessionId(value) }
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
@@ -827,8 +814,8 @@ async function checkAndHandleSessionFormat() {
         // classify this valid prefix as a retired raw-session/base64 export.
         if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
             log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
-            log(chalk.black.bgYellowBright('[SESSION ID] Must be a ARYAN-X:~ Session ID (e.g. ARYAN-X:~ab12cd).'), 'white')
-            log(chalk.black.bgYellowBright(`Get one at ${sessionServer.getServerUrl()}/pair — then restart. Exiting in 20 seconds...`), 'white')
+            log(chalk.black.bgYellowBright('[SESSION ID] Must be base64 session data, prefixless or Aryan:~<base64>.'), 'white')
+            log(chalk.black.bgYellowBright('Pair again, set the new SESSION_ID, then restart. Exiting in 20 seconds...'), 'white')
             await delay(20000)
             process.exit(1)
         }
@@ -840,12 +827,18 @@ async function checkAndHandleSessionFormat() {
 async function downloadSessionData() {
     await fs.promises.mkdir(sessionDir, { recursive: true })
     if (!fs.existsSync(credsPath) && global.SESSION_ID) {
-        const sid = global.SESSION_ID
-        // Session IDs restore through the Session Server flow only; the legacy raw-session download path was retired.
+        const sid = String(global.SESSION_ID).trim()
+        const decoded = sessionServer.decodeSessionId(sid)
+        if (decoded) {
+            const files = decoded.files || {}
+            const credsRow = decoded.creds?.find((row) => row.key === 'creds')
+            const creds = files['creds.json'] || (credsRow ? JSON.parse(credsRow.value) : null)
+            if (!creds) throw new Error('Session ID contains no creds')
+            atomicWriteFile(credsPath, JSON.stringify(creds), 'utf8')
+            return
+        }
         if (sessionServer.isTeddyHandle(sid)) return
-        log('[ SESSION ] The raw-session SESSION_ID download path was retired. '
-          + `Pair at ${sessionServer.getServerUrl()}/pair and use a ARYAN-X~ Session ID.`, 'red', true)
-        process.exit(1)
+        throw new Error('Invalid SESSION_ID format')
     }
 }
 
@@ -897,11 +890,11 @@ async function getLoginMethod() {
 
     if (choice === '1') {
         log(`\nEnter your Session ID — get it at ${sessionServer.getServerUrl()}/pair`, 'yellow')
-        log('Accepted format: ARYAN-X:~xxxxxx (4-20 letters/digits after the ~)', 'yellow')
+        log('Accepted: base64 session data, prefixless or Aryan:~<base64> (Aryran:~ also works)', 'yellow')
         let sessionId = await question(chalk.greenBright('\nYour Session ID: '))
         sessionId = sessionId.trim().replace(/^['"]|['"]$/g, '').trim()
         if (!SESSION_ID_PREFIX_RE.test(sessionId)) {
-            log('Invalid Session ID! It must start with ARYAN-X:~ or ARYAN-X~ followed by 4-20 letters/digits.', 'red')
+            log('Invalid Session ID! Paste base64 session data, prefixless or with Aryan:~ prefix.', 'red')
             return getLoginMethod()
         }
 
@@ -1138,27 +1131,16 @@ setInterval(() => memoryWatchdog(), MEMORY_WATCHDOG_INTERVAL_MS)
 // ─── Get External Database Status ──────────────────────────────────────────
 
 function getExternalDatabaseStatus() {
-    const postgres = pgAdapter.getStatus?.() || {}
-    const mongo = mongoAdapter.getStatus?.() || {}
-    const databases = [
-        {
-            name: 'PostgreSQL',
-            configured: Boolean(postgres.configured || String(process.env.DATABASE_URL || '').trim()),
-            connected: postgres.available === true,
-            error: postgres.lastError ? 'connection unavailable' : null,
-        },
-        {
-            name: 'MongoDB',
-            configured: Boolean(mongo.configured || String(process.env.MONGODB_URI || process.env.MONGO_URL || '').trim()),
-            connected: mongo.available === true,
-            error: mongo.lastError ? 'connection unavailable' : null,
-        },
-    ]
-
+    const health = teddyDatabase.getDatabaseHealth?.() || {}
     return {
-        configured: databases.some((entry) => entry.configured),
-        connected: databases.some((entry) => entry.connected),
-        databases,
+        configured: true,
+        connected: health.ok !== false,
+        databases: [{
+            name: 'SQLite',
+            configured: true,
+            connected: health.ok !== false,
+            error: health.ok === false ? 'database unavailable' : null,
+        }],
     }
 }
 // ─── Suppressed Logger ────────────────────────────────────────────────────────
@@ -1672,20 +1654,6 @@ async function startTeddyxBot() {
                 log(`[ OWNER ] Could not resolve owner from the session: ${ownerErr.message}`, 'yellow')
             }
 
-            // If the real number disagrees with what keyed the remote store, mirrored rows go to the wrong partition.
-            try {
-                const remoteOn = !!(process.env.DATABASE_URL || process.env.MONGODB_URI || process.env.MONGO_URL)
-                const src = global.__BOT_ID_SOURCE__
-                if (remoteOn && src) {
-                    const pairedPn = String(sock.user?.id || '').split(':')[0].split('@')[0].replace(/\D/g, '')
-                    const configured = String(src).split('@')[0].split(':')[0].replace(/\D/g, '')
-                    if (pairedPn && configured && pairedPn !== configured) {
-                        log(`[ BOT ID ] PN is ${maskNumber(configured)} but this session is paired as ${maskNumber(pairedPn)}. `
-                          + `Remote data is stored under "${maskBotId(pgAdapter.buildBotId(src))}". `
-                          + `Set PN=${maskNumber(pairedPn)} in .env if that is wrong.`, 'yellow')
-                    }
-                }
-            } catch (_) {}
 
             await tryMigrateFileAuth('connection-open')
             const cmdCount = handler.getCommandCount ? handler.getCommandCount() : '?'
@@ -1743,8 +1711,7 @@ if (groupInvites.length > 0) {
                 } else {
                     const databaseHealth = teddyDatabase.getDatabaseHealth()
                     const authStats = getSQLiteAuthStats(teddyDatabase._db)
-                    const postgres = pgAdapter.getStatus()
-                    const mongo = mongoAdapter.getStatus()
+                    const sqlite = databaseHealth.sqlite || { available: databaseHealth.ok }
                     const mode = teddyDatabase.getBotMode?.() || 'public'
                     const diskReport = diskManager?.getStatus?.() || {}
                     const toggles = getStartupToggleState()
@@ -1773,8 +1740,7 @@ if (groupInvites.length > 0) {
                         integrityStatus: databaseHealth.lastIntegrityCheck?.ok === false
                             ? 'failed'
                             : 'passed',
-                        postgres,
-                        mongo,
+                        sqlite,
                         toggles,
                         diskManagerLabel: diskReport.low ? 'low storage' : 'active',
                         diskManagerStatus: diskReport.low ? 'warning' : 'active',
@@ -2166,10 +2132,10 @@ if (groupInvites.length > 0) {
 // Activates when a ARYAN-X:~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
 
 async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady, forceBootstrap, usableFileSession }) {
-    if (!sessionServer.isTeddyHandle(sessionId)) {
+    if (!sessionServer.isSupportedSessionId(sessionId)) {
         const problem = sessionServer.describeHandleProblem(sessionId)
         log(chalk.black.bgYellowBright(`[ERROR]: Invalid Session ID (${problem}).`), 'white')
-        log(chalk.black.bgYellowBright('A Session ID looks like: ARYAN-X:~ab12cd.'), 'white')
+        log(chalk.black.bgYellowBright('A Session ID is base64 session data, prefixless or Aryan:~<base64>.'), 'white')
         await delay(10000)
         process.exit(1)
     }
@@ -2189,7 +2155,7 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
         return
     }
 
-    log('[ SESSION SERVER ] Session ID configured (redacted) — fetching the authoritative session…', 'cyan')
+    log('[ SESSION ] Session ID configured (redacted) — restoring session…', 'cyan')
 
     // Full bootstrap — no usable local auth (or a forced replace): fetch the encrypted session and restore it into SQLite.
     if (forceBootstrap && sessionExists()) {
@@ -2225,9 +2191,9 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
                 continue
             }
             // A missing Session ID is a configuration error — retrying can never succeed.
-            if (/No valid for ARYAN-X:~ Session ID/.test(error.message || '')) {
+            if (/No valid Session ID/.test(error.message || '')) {
                 log('[ SESSION SERVER ] ❌ The Session ID is missing from the environment — this is a configuration error, not a network problem.', 'red', true)
-                log('[ SESSION SERVER ] Add SESSION_ID=<ARYAN-X:~ Session ID> to .env or your host panel, then restart.', 'yellow')
+                log('[ SESSION ] Add SESSION_ID=<base64 or Aryan:~base64> to .env or your host panel, then restart.', 'yellow')
                 checkEnvStatus()
                 return
             }
@@ -2250,79 +2216,9 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
 
 async function main() {
     await teddyDatabase.ready
-    // Remote rows are partitioned by bot_id: PN identifies the deployment, or the Session ID's hash when unset.
-    const explicitBotIdSource = process.env.PN || process.env.TEDDY_PN ||
-        process.env.ARYAN_BOT_ID || process.env.BOT_ID || process.env.OWNER_NUMBER
-    const handleBotId = explicitBotIdSource ? null
-        : sessionServer.handleBotIdSuffix(sessionServer.getConfiguredToken())
-    let botIdSource
-    let configuredBotId
-    if (handleBotId) {
-        botIdSource = 'session-id'
-        configuredBotId = `aryan-ultra-main-tk-${handleBotId}`
-        log(`[ BOT ID ] Session ID identity active — bot_id="${maskBotId(configuredBotId)}" (no PN needed).`, 'cyan')
-    } else {
-        botIdSource = explicitBotIdSource || teddyDatabase.getOwners()?.[0]
-        configuredBotId = pgAdapter.buildBotId(botIdSource)
-    }
-    global.__BOT_ID_SOURCE__ = botIdSource || null
-    pgAdapter.setBotId(configuredBotId)
-    mongoAdapter.setBotId(configuredBotId)
-    if (!botIdSource && (process.env.DATABASE_URL || process.env.MONGODB_URI || process.env.MONGO_URL)) {
-        log('[ BOT ID ] No SESSION_ID set — cloud data (Postgres/Mongo) is saved under the shared name '
-          + `"${configuredBotId}".\n`
-          + '  • Running only ONE bot on this database? You can ignore this.\n'
-          + '  • Running more than one bot on the same database? They will overwrite each other\'s data.\n'
-          + '  • Fix: paste your session token (SESSION_ID) in .env — each token automatically gets its own '
-          + 'separate data space.\n'
-          + '    (Old way still works: PN=<your number> in .env)', 'yellow')
-    }
-
-    const [pgStatus, mongoStatus] = await Promise.all([
-        pgAdapter.init(),
-        mongoAdapter.init(),
-    ])
-    if (pgStatus.available) {
-        const restored = await teddyDatabase.restoreFromPostgres()
-        if (restored.restored > 0) {
-            log(`[ PG ] Restored ${restored.restored} missing local database records.`, 'green')
-        }
-    }
-    if (mongoStatus.available) {
-        const restored = await teddyDatabase.restoreFromMongo()
-        if (restored.restored > 0) {
-            log(`[ MONGO ] Restored ${restored.restored} missing local database records.`, 'green')
-        }
-    }
-
-    // Pull first, then push — anything changed while the remote was unreachable gets backfilled. All mirror writes are upserts.
-    if (pgStatus.available || mongoStatus.available) {
-        try {
-            const pushed = teddyDatabase.backfillRemote()
-            if (pushed.pushed > 0) {
-                log(`[ SYNC ] Backfilled ${pushed.pushed} records to the remote mirror.`, 'cyan')
-            }
-        } catch (e) {
-            log(`[ SYNC ] Backfill skipped: ${e.message}`, 'yellow')
-        }
-    }
-
-    // Disaster recovery: if local auth is missing entirely, restore the direct remote auth state first.
-    if (!hasVerifiedSQLiteAuth(teddyDatabase._db) && !hasUsableFileSession()) {
-        const authRecovery = await teddyDatabase.restoreRemoteAuthState()
-        if (authRecovery.restored) {
-            // Mirror-restored keys are unproven — must never shortcut Session Server bootstrap or auto-revoke.
-            setAuthSource(teddyDatabase._db, 'mirror-restore')
-            setAuthConnectionVerified(teddyDatabase._db, false)
-            log(`[ AUTH MIRROR ] Restored ${authRecovery.source} auth state (${authRecovery.keyRows} key rows).`)
-        } else if (authRecovery.error) {
-            log('[ AUTH MIRROR ] Remote auth state was unavailable or invalid.', 'yellow')
-        }
-    }
+    // SQLite is the only database; no MongoDB/PostgreSQL mirror to initialise.
     if (hasVerifiedSQLiteAuth(teddyDatabase._db)) {
-        if (teddyDatabase.scheduleRemoteAuthMirror('startup')) {
-            log('[ AUTH MIRROR ] External auth state mirror scheduled.', 'cyan')
-        }
+        log('[ DB ] SQLite auth ready.', 'cyan')
     }
 
     await applyPersistedRuntimeSettings()
@@ -2373,10 +2269,10 @@ async function main() {
     // Session ID input diagnostics — presence only, never raw values.
     {
         const _ssId = String(process.env.SESSION_ID || '').trim()
-        const _ssValid = sessionServer.isTeddyHandle(_ssId)
+        const _ssValid = sessionServer.isSupportedSessionId(_ssId)
         const _ssFlag = /^(1|true|yes|on)$/i.test(String(process.env.TEDDY_FORCE_SESSION_BOOTSTRAP || ''))
         if (_ssId) {
-            if (!_ssValid) log('[ SESSION SERVER ] SESSION_ID: INVALID FORMAT (must be ARYAN-X:~ + 4-20 letters/digits — check quotes/spaces)', 'yellow')
+            if (!_ssValid) log('[ SESSION ] SESSION_ID: INVALID FORMAT (base64, prefixless or Aryan:~<base64> — check quotes/spaces)', 'yellow')
         } else if (_ssFlag) {
             log('[ SESSION SERVER ] ARYAN_FORCE_SESSION_BOOTSTRAP is set but no SESSION_ID is configured — the flag has no effect.', 'yellow')
         } else if (String(process.env.ARYAN_SESSION_SERVER_URL || '').trim()) {
@@ -2385,13 +2281,13 @@ async function main() {
     }
 
     if (sessionIdRevoked) {
-        log('[ SESSION_ID ] This session was logged out by WhatsApp. Add a fresh ARYAN-X~ Session ID as SESSION_ID, then restart.', 'red', true)
+        log('[ SESSION_ID ] This session was logged out by WhatsApp. Add a fresh base64/Aryan:~ Session ID, then restart.', 'red', true)
         checkEnvStatus()
         return
     }
 
     // A fingerprint mismatch is a warning, not permission to destroy a usable file session; TEDDY_FORCE_SESSION_BOOTSTRAP=true forces a replace.
-    if (sessionServer.isTeddyHandle(envSessionID)) {
+    if (sessionServer.isSupportedSessionId(envSessionID)) {
         await connectViaSessionServer({
             sessionId: envSessionID,
             fingerprint: currentSessionFingerprint,
@@ -2522,7 +2418,7 @@ async function main() {
     log(chalk.black.bgYellowBright('[ LOGIN ] No SESSION_ID found and no stored session. Launching login menu...'), 'white')
     const loginMethod = await getLoginMethod()
     if (loginMethod === 'session') {
-        if (sessionServer.isTeddyHandle(global.SESSION_ID)) {
+        if (sessionServer.isSupportedSessionId(global.SESSION_ID)) {
             await connectViaSessionServer({
                 sessionId: String(global.SESSION_ID).trim(),
                 fingerprint: fingerprintSessionId(String(global.SESSION_ID).trim()),
@@ -2751,10 +2647,7 @@ function startKeepAliveServer() {
                     lastBackup: databaseHealth.lastBackup,
                     integrity: databaseHealth.lastIntegrityCheck,
                     maintenance: databaseHealth.maintenance,
-                    remoteSync: databaseHealth.remoteSync,
-                    authMirror: databaseHealth.authMirror,
-                    postgres: databaseHealth.postgres,
-                    mongo: databaseHealth.mongo,
+                    sqlite: databaseHealth.sqlite,
                 },
                 stability: {
                     replayDrain: replayDrain.getStats(),
