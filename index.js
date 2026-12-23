@@ -222,6 +222,7 @@ const {
     createDiskManager,
 } = require('./utils/aryanDb/runtimeProtection')
 const teddyDatabase = require('./database')
+const pgAdapter = require('./utils/aryanDb/pgAdapter')
 const replayDrain = require('./utils/aryanDb/replayDrain')
 const {
     useSQLiteAuthState,
@@ -574,6 +575,9 @@ if (!fs.existsSync(envPath)) {
         '# Paste base64 session data here, prefixless or as Aryan:~<base64>.',
         'SESSION_ID=',
         '',
+        '# Optional Postgres (Heroku/Neon/Supabase only). Empty = SQLite.',
+        'DATABASE_URL=',
+        '',
         '# Optional: override bot port (default 5000)',
         '# PORT=5000',
         '',
@@ -661,6 +665,7 @@ function clearSessionFiles() {
         global.errorRetryCount = 0
         clearSession()
         clearSQLiteAuth(teddyDatabase._db, 'session-cleared')
+        teddyDatabase.clearRemoteAuthState()
         clearSessionIdFingerprint()
         teddyDatabase.markDatabaseDirty('session-cleared')
         log('[ SESSION ] files cleared successfully.', 'green')
@@ -1131,15 +1136,18 @@ setInterval(() => memoryWatchdog(), MEMORY_WATCHDOG_INTERVAL_MS)
 // ─── Get External Database Status ──────────────────────────────────────────
 
 function getExternalDatabaseStatus() {
-    const health = teddyDatabase.getDatabaseHealth?.() || {}
+    const postgres = pgAdapter.getStatus?.() || {}
+    const name = postgres.provider
+        ? `PostgreSQL (${postgres.provider})`
+        : 'PostgreSQL (Heroku/Neon/Supabase)'
     return {
-        configured: true,
-        connected: health.ok !== false,
+        configured: Boolean(postgres.configured),
+        connected: postgres.available === true,
         databases: [{
-            name: 'SQLite',
-            configured: true,
-            connected: health.ok !== false,
-            error: health.ok === false ? 'database unavailable' : null,
+            name,
+            configured: Boolean(postgres.configured),
+            connected: postgres.available === true,
+            error: postgres.lastError ? 'connection unavailable' : null,
         }],
     }
 }
@@ -2216,9 +2224,38 @@ async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady
 
 async function main() {
     await teddyDatabase.ready
-    // SQLite is the only database; no MongoDB/PostgreSQL mirror to initialise.
+    // SQLite is the default/runtime store. PostgreSQL runs ONLY for
+    // Heroku/Neon/Supabase DATABASE_URLs (pgAdapter gates the provider);
+    // any other DATABASE_URL is ignored and the bot stays SQLite-only.
+    const explicitBotIdSource = process.env.PN || process.env.TEDDY_PN ||
+        process.env.ARYAN_BOT_ID || process.env.BOT_ID || process.env.OWNER_NUMBER
+    pgAdapter.setBotId(pgAdapter.buildBotId(explicitBotIdSource || teddyDatabase.getOwners()?.[0]))
+    const pgStatus = await pgAdapter.init()
+    if (pgStatus.available) {
+        log(`[ PG ] PostgreSQL (${pgStatus.provider}) connected — SQLite runtime + Postgres mirror.`, 'green')
+        const restored = await teddyDatabase.restoreFromPostgres()
+        if (restored.restored > 0) log(`[ PG ] Restored ${restored.restored} missing local records.`, 'green')
+        try {
+            const pushed = teddyDatabase.backfillRemote()
+            if (pushed.pushed > 0) log(`[ PG ] Backfilled ${pushed.pushed} records.`, 'cyan')
+        } catch (_) {}
+        if (!hasVerifiedSQLiteAuth(teddyDatabase._db) && !hasUsableFileSession()) {
+            const authRecovery = await teddyDatabase.restoreRemoteAuthState()
+            if (authRecovery.restored) {
+                setAuthSource(teddyDatabase._db, 'mirror-restore')
+                setAuthConnectionVerified(teddyDatabase._db, false)
+                log(`[ PG ] Restored auth state (${authRecovery.keyRows} key rows).`)
+            }
+        }
+    } else if (pgStatus.configured) {
+        log('[ PG ] PostgreSQL unavailable — using SQLite safely.', 'yellow')
+    }
     if (hasVerifiedSQLiteAuth(teddyDatabase._db)) {
-        log('[ DB ] SQLite auth ready.', 'cyan')
+        if (teddyDatabase.scheduleRemoteAuthMirror('startup')) {
+            log('[ PG ] Auth mirror scheduled.', 'cyan')
+        } else {
+            log('[ DB ] SQLite auth ready.', 'cyan')
+        }
     }
 
     await applyPersistedRuntimeSettings()
@@ -2648,6 +2685,8 @@ function startKeepAliveServer() {
                     integrity: databaseHealth.lastIntegrityCheck,
                     maintenance: databaseHealth.maintenance,
                     sqlite: databaseHealth.sqlite,
+                    postgres: databaseHealth.postgres,
+                    remoteSync: databaseHealth.remoteSync,
                 },
                 stability: {
                     replayDrain: replayDrain.getStats(),

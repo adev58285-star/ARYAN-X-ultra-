@@ -18,8 +18,13 @@ function parseEmojiList(value, fallback = ['💙']) {
 
 const statusEmojiPool = parseEmojiList(process.env.AUTOREACTSTATUS_EMOJI || process.env.AUTOSTATUS_EMOJI);
 
-// --- DATABASE: SQLite only (SQL tables in database.js) ---
+// --- DATABASE: SQLite by default; PostgreSQL only on Heroku/Neon/Supabase ---
+// Set DATABASE_URL to a Heroku Postgres, Neon, or Supabase URL to enable the
+// Postgres mirror/restore. Any other DATABASE_URL is ignored (SQLite only).
 const DATABASE_FILE = process.env.ARYAN_DB_FILE || './database/aryan-ultra.db';
+const { detectProvider } = require('./utils/aryanDb/pgAdapter');
+const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
+const POSTGRES_PROVIDER = detectProvider(DATABASE_URL);
 
 const deploymentSettings = {
   botName: process.env.BOT_NAME, autoRead: process.env.AUTOREAD == null ? undefined : enabled(process.env.AUTOREAD),
@@ -52,9 +57,15 @@ module.exports = Object.freeze({
   autoReactStatusEmojiPool: statusEmojiPool,
   autoReactStatusRandomEmoji: enabled(process.env.AUTOREACTSTATUS_RANDOM, statusEmojiPool.length > 1),
   timezone: process.env.TIMEZONE || 'Africa/Nairobi',
-  DATABASE_TYPE: 'sqlite',
+  // DATABASE_URL value is never exported/logged; pgAdapter reads env directly.
+  POSTGRES_PROVIDER,
+  DATABASE_TYPE: POSTGRES_PROVIDER ? 'postgres' : 'sqlite',
   DATABASE_FILE,
-  DATABASE_CONFIG: {
+  DATABASE_CONFIG: POSTGRES_PROVIDER ? {
+    dialect: 'postgres',
+    provider: POSTGRES_PROVIDER,
+    ssl: { require: true, rejectUnauthorized: false },
+  } : {
     dialect: 'sqlite',
     storage: DATABASE_FILE,
   },

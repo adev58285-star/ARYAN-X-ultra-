@@ -85,6 +85,7 @@ const getDatabaseLines = () => {
             engine,
             backup,
             sqlite: sqliteLabel(health.sqlite),
+            postgres: health.postgres?.configured ? `${health.postgres.provider || 'postgres'} ${sqliteLabel(health.postgres)}` : 'not set (SQLite)',
             session,
         };
     } catch (_) {
@@ -92,6 +93,7 @@ const getDatabaseLines = () => {
             engine: 'SQLite unknown',
             backup: 'unknown',
             sqlite: 'unknown',
+            postgres: 'unknown',
             session: 'unknown',
         };
     }
@@ -151,6 +153,7 @@ module.exports = {
             `➥ Engine    ➜ ${dbInfo.engine}\n` +
             `➥ Backup    ➜ ${dbInfo.backup}\n` +
             `➥ SQLite    ➜ ${dbInfo.sqlite}\n` +
+            `➥ Postgres  ➜ ${dbInfo.postgres}\n` +
             `➥ Session   ➜ ${dbInfo.session}\n\n` +
 
             `┗━━━━━━━━━━━━━━━━`

@@ -49,16 +49,16 @@ assert(!codec.isSupportedSessionId('hello'));
 assert(!codec.isSupportedSessionId('Aryan:~not-valid!!!'));
 assert(!codec.isSupportedSessionId(Buffer.from('{"hello":"world"}').toString('base64')));
 
-// SQLite-only: no Mongo/Postgres adapters or dependencies remain.
+// SQLite default; Postgres only Heroku/Neon/Supabase via DATABASE_URL. No Mongo.
 const root = path.join(__dirname, '..');
 assert(!fs.existsSync(path.join(root, 'utils/aryanDb/mongoAdapter.js')));
-assert(!fs.existsSync(path.join(root, 'utils/aryanDb/pgAdapter.js')));
+assert(fs.existsSync(path.join(root, 'utils/aryanDb/pgAdapter.js')));
 const pkg = require('../package.json');
-assert(!pkg.dependencies.mongodb && !pkg.dependencies.pg);
+assert(!pkg.dependencies.mongodb && pkg.dependencies.pg);
 assert(pkg.dependencies['better-sqlite3'] && pkg.dependencies['sql.js']);
 for (const file of ['database.js', 'config.js', 'index.js']) {
   const text = fs.readFileSync(path.join(root, file), 'utf8');
-  assert(!/mongoAdapter|pgAdapter|MONGODB_URI|DATABASE_URL/.test(text), `${file} still references remote DB`);
+  assert(!/mongoAdapter|MONGODB_URI/.test(text), `${file} still references Mongo`);
 }
 
 console.log('session-id/sqlite tests passed');

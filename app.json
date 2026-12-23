@@ -153,6 +153,16 @@
       "description": "Default recording+typing presence: true or false.",
       "required": false,
       "value": "false"
+    },
+    "DATABASE_URL": {
+      "description": "Optional. Heroku Postgres / Neon / Supabase DATABASE_URL only. Leave empty for SQLite.",
+      "required": false,
+      "value": ""
     }
-  }
+  },
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0"
+    }
+  ]
 }

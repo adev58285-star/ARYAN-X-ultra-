@@ -9,7 +9,7 @@
  *   .resetbot confirm               -> resets DATA only (keeps the WhatsApp login)
  *   .resetbot confirm --session     -> also clears the login session (bot re-pairs)
  *
- * The reset clears the local SQLite tables,
+ * The reset clears local SQLite and the Postgres mirror (Heroku/Neon/Supabase),
  * so the data does not get re-seeded on the next restart.
  */
 
@@ -64,6 +64,7 @@ module.exports = {
       const lines = [
         '✅ *Database reset complete*\n',
         '🗄️ *Local tables cleared:* ' + (result.localCleared ? result.localCleared.length : 0),
+        '☁️ *Postgres mirror cleared:* ' + (result.remote && result.remote.remoteCleared ? 'yes' : 'no / not configured'),
       ];
       lines.push('');
       lines.push(result.ownerPreserved
