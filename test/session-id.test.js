@@ -43,8 +43,8 @@ const snapshotPayload = Buffer.from(JSON.stringify({
 assert.strictEqual(codec.decodeSessionId(snapshotPayload)?.keys.length, 1);
 
 // Legacy handle still supported, junk rejected.
-assert(codec.isSupportedSessionId('ARYAN-X:~ab12cd'));
-assert(!codec.isBase64SessionId('ARYAN-X:~ab12cd'));
+assert(codec.isSupportedSessionId('ARYAN-X~ab12cd'));
+assert(!codec.isBase64SessionId('ARYAN-X~ab12cd'));
 assert(!codec.isSupportedSessionId('hello'));
 assert(!codec.isSupportedSessionId('Aryan:~not-valid!!!'));
 assert(!codec.isSupportedSessionId(Buffer.from('{"hello":"world"}').toString('base64')));

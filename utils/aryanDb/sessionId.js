@@ -11,13 +11,13 @@
  * The decoded payload may be plain JSON or gzip-compressed JSON containing
  * either Baileys creds directly, { creds }, { files: { 'creds.json': ... } },
  * or a SQLite auth snapshot ({ sessionCreds, sessionKeys, sessionAuthMeta }).
- * Legacy short ARYAN-X:~ handles are handled by sessionServer.js, not here.
+ * Legacy short ARYAN-X~ handles are handled by sessionServer.js, not here.
  */
 
 const crypto = require('crypto');
 const zlib = require('zlib');
 
-const PREFIX_RE = /^(?:aryan|aryran)(?::?~|:)/i;
+const PREFIX_RE = /^(?:ARYAN-X~|aryan(?::?~|:)|aryran(?::?~|:))/i;
 const LEGACY_HANDLE_RE = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i;
 const BASE64_RE = /^[A-Za-z0-9+/=_-]+$/;
 
@@ -123,7 +123,7 @@ function fingerprintSessionId(value) {
   return crypto.createHash('sha256').update(identity).digest('hex');
 }
 
-function encodeSessionId(creds, { prefix = 'Aryan:~', gzip = true } = {}) {
+function encodeSessionId(creds, { prefix = 'ARYAN-X~', gzip = true } = {}) {
   const json = Buffer.from(JSON.stringify(creds), 'utf8');
   const bytes = gzip ? zlib.gzipSync(json) : json;
   return `${prefix}${bytes.toString('base64')}`;

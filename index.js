@@ -809,13 +809,13 @@ function quarantineCurrentSessionForReplacement() {
 
 // ─── Session Format Validator ─────────────────────────────────────────────────
 // Accepted: base64 session data prefixless, Aryan:~<base64>, Aryran:~<base64>
-// (typo form), plus legacy short ARYAN-X:~ Session Server handles.
+// (typo form), plus legacy short ARYAN-X~ Session Server handles.
 const SESSION_ID_PREFIX_RE = { test: (value) => sessionServer.isSupportedSessionId(value) }
 
 async function checkAndHandleSessionFormat() {
     const sessionId = process.env.SESSION_ID
     if (sessionId && sessionId.trim() !== '') {
-        // ARYAN-X:~ handles are the current Session Server format. Do not
+        // ARYAN-X~ handles are the current Session Server format. Do not
         // classify this valid prefix as a retired raw-session/base64 export.
         if (!SESSION_ID_PREFIX_RE.test(sessionId.trim())) {
             log(chalk.black.bgYellowBright('[ERROR]: Invalid SESSION_ID format.'), 'white')
@@ -2137,7 +2137,7 @@ if (groupInvites.length > 0) {
 }
 
 // ─── Session ID Flow (additive) ───────────────────────────────────────────────
-// Activates when a ARYAN-X:~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
+// Activates when a ARYAN-X~ Session ID is configured; never overrides verified local SQLite auth unless ARYAN_FORCE_SESSION_BOOTSTRAP=true.
 
 async function connectViaSessionServer({ sessionId, fingerprint, sqliteAuthReady, forceBootstrap, usableFileSession }) {
     if (!sessionServer.isSupportedSessionId(sessionId)) {

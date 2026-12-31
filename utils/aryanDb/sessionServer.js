@@ -5,7 +5,7 @@
  *
  * Primary form: base64 session data, prefixless or with Aryan:~ / Aryran:~
  * (see sessionId.js) — decoded locally and restored into SQLite, no server.
- * Legacy short ARYAN-X:~ handles are still fetched from the Session Server.
+ * Legacy short ARYAN-X~ handles are still fetched from the Session Server.
  */
 
 const crypto = require('crypto');
@@ -17,8 +17,8 @@ try { ({ BufferJSON } = require('../baileys-bridge.js')); } catch (_) {}
 
 const DEFAULT_SESSION_SERVER_URL = 'https://aryanxpair-01bfe0549567.herokuapp.com/';
 const DEFAULT_TIMEOUT_MS = 20000;
-// Minted by the Session Server: "ARYAN-X:~" + SESSION_ID_LENGTH (4-20, default 6).
-const HANDLE_PATTERN = /^ARYAN-X:?~?:?[A-Za-z0-9]{4,32}$/i;
+// Minted by the Session Server: "ARYAN-X~" + SESSION_ID_LENGTH (4-20, default 6).
+const HANDLE_PATTERN = /^ARYAN-X~[A-Za-z0-9_-]{4,64}$/i;
 const HANDLE_BODY_STRIP = /^ARYAN-X:?~?:?/i;
 const AUTH_KEY_TYPES = [
   'app-state-sync-version', 'app-state-sync-key', 'sender-key-memory',
@@ -51,7 +51,7 @@ function describeHandleProblem(value) {
   const raw = String(value || '').trim();
   if (!raw) return 'empty';
   if (sessionIdCodec.isSupportedSessionId(raw)) return 'valid (no problem detected)';
-  return 'expected base64 session data, optionally prefixed with Aryan:~ (Aryran:~ also accepted), or a legacy ARYAN-X:~ handle';
+  return 'expected base64 session data, optionally prefixed with Aryan:~ (Aryran:~ also accepted), or a legacy ARYAN-X~ handle';
 }
 
 const isSupportedSessionId = sessionIdCodec.isSupportedSessionId;
@@ -177,7 +177,7 @@ function restoreSnapshotIntoSQLite(db, snapshot) {
   return { credentialRows: snapshot.creds.length, keyRows: snapshot.keys.length, metaRows: snapshot.meta.length };
 }
 
-// ─── ARYAN-X:~ handle restore (static blob) ───────────────────────────────────
+// ─── ARYAN-X~ handle restore (static blob) ───────────────────────────────────
 
 function parseAuthKeyFilename(name) {
   if (!name.endsWith('.json') || name === 'creds.json') return null;

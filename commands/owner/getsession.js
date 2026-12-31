@@ -2,7 +2,7 @@
  * GetSession Command - Owner only
  * Shows the Session ID status. Raw session export was RETIRED — the
  * Base64 Session IDs (prefixless or Aryan:~) are the official mechanism;
- * legacy ARYAN-X:~ handles still work.
+ * legacy ARYAN-X~ handles still work.
  */
 
 const sessionServer = require('../../utils/aryanDb/sessionServer');
