@@ -24,7 +24,7 @@ module.exports = {
                 `🏷️ *Group Name*\n\n` +
                 `Current: *${current}*\n\n` +
                 `Usage: .setgname <new name>\n` +
-                `Example: .setgname TEDDY-XMD-ULTRA Hangout`
+                `Example: .setgname ARYAN-ULTRA Hangout`
             );
         }
 

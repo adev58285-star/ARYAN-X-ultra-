@@ -1,10 +1,10 @@
 /**
- * Console Theme Engine — dual-look console for TEDDY-XMD-ULTRA.
+ * Console Theme Engine — dual-look console for ARYAN-ULTRA.
  *
- * 🌙 DARK  (night) = TEDDY-XMD-ULTRA's current log style:
- *      blue bold `[ TEDDY-XMD-ULTRA ]` prefix, magenta [ CMD ] lines, the big
+ * 🌙 DARK  (night) = ARYAN-ULTRA's current log style:
+ *      blue bold `[ ARYAN-ULTRA ]` prefix, magenta [ CMD ] lines, the big
  *      one-box startup report. Byte-identical to the classic output.
- * ☀️ LIGHT (day)   = TEDDY-XMD-ULTRA's exact log style:
+ * ☀️ LIGHT (day)   = ARYAN-ULTRA's exact log style:
  *      gray bold `[HH:MM:SS]` timestamp + level icon (💡✅⚠️❌🔌🗄️) on every
  *      line, boxed `╭─╮ 🤖 Bot` message display, Lite-flavoured boot lines.
  *
@@ -28,7 +28,7 @@ const NIGHT_START_HOUR = 18; // …🌙 dark theme from 18:00 (inclusive)
 
 // ── Time zone — ONE source of truth: the bot's own timezone setting ────────
 // Priority: 1) bot setting 'timezone' (set with .settimezone, default from
-// database.js) → 2) TIMEZONE env (parity with TEDDY-XMD-ULTRA) → 3) UTC fallback.
+// database.js) → 2) TIMEZONE env (parity with ARYAN-ULTRA) → 3) UTC fallback.
 // The theme clock and every themed timestamp follow the SAME clock as the
 // rest of the bot — no duplicate timezone.
 function _validTz(v) {
@@ -99,12 +99,12 @@ function ensureTheme() {
   if (t === 'light') {
     console.log(
       chalk.gray.bold(`[${time}]`) + ' ☀️ ' +
-      chalk.green.bold(`Console switched to white theme (TEDDY-XMD-ULTRA style) — ${hh}`)
+      chalk.green.bold(`Console switched to white theme (ARYAN-ULTRA style) — ${hh}`)
     );
   } else {
     console.log(
-      chalk.blue.bold('[ TEDDY-XMD-ULTRA ]') + ' ' +
-      chalk.yellow(`🌙 Console switched to dark theme (TEDDY-XMD-ULTRA style) — ${hh}`)
+      chalk.blue.bold('[ ARYAN-ULTRA ]') + ' ' +
+      chalk.yellow(`🌙 Console switched to dark theme (ARYAN-ULTRA style) — ${hh}`)
     );
   }
   _lastTheme = t;
@@ -112,9 +112,9 @@ function ensureTheme() {
 }
 setInterval(() => { try { ensureTheme(); } catch (_) {} }, 30_000).unref();
 
-// ── Dark logger — TEDDY-XMD-ULTRA's classic log(), byte-identical output ────────
+// ── Dark logger — ARYAN-ULTRA's classic log(), byte-identical output ────────
 function darkLog(message, color, isError) {
-  const prefix = chalk.blue.bold('[ TEDDY-XMD-ULTRA ]');
+  const prefix = chalk.blue.bold('[ ARYAN-ULTRA ]');
   const logFunc = isError ? console.error : console.log;
   const coloredMessage = chalk[color] ? chalk[color](message) : message;
   if (String(message).includes('\n') || String(message).includes('════')) {
@@ -124,7 +124,7 @@ function darkLog(message, color, isError) {
   }
 }
 
-// ── Light logger — TEDDY-XMD-ULTRA's printLog(): [HH:MM:SS] icon text ─────────────
+// ── Light logger — ARYAN-ULTRA's printLog(): [HH:MM:SS] icon text ─────────────
 const LIGHT_ICON_BY_COLOR = {
   red: '❌', yellow: '⚠️', green: '✅', cyan: '🔌', magenta: '🗄️',
 };
@@ -179,7 +179,7 @@ function cmdLine(commandName, senderNum, role) {
   );
 }
 
-// ── Message box — TEDDY-XMD-ULTRA's exact printMessage() look (light theme only) ──
+// ── Message box — ARYAN-ULTRA's exact printMessage() look (light theme only) ──
 const BOX_INNER = 50;
 const BOX_BAR = '─'.repeat(BOX_INNER);
 const BOX_CYAN = '#00D9FF';
@@ -361,7 +361,7 @@ function bootBanner(data = {}) {
   try {
     ensureTheme();
     const { time } = nowParts();
-    const botName = (db.getBotSetting('botName') || 'TEDDY-XMD-ULTRA ULTRA');
+    const botName = (db.getBotSetting('botName') || 'ARYAN-ULTRA ULTRA');
     const stamp = () => chalk.gray.bold(`[${nowParts().time}]`);
     const line = (icon, paint, text) => console.log(stamp(), icon, paint(text));
 

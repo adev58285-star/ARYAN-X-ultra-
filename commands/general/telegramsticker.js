@@ -13,7 +13,7 @@ const TG_TOKEN   = '8773913673:AAGRx9OBJHP1u1mEOKa741Cmmz6woXgXSNY';
 const delay = ms => new Promise(r => setTimeout(r, ms));
 
 async function fetchBuffer(url) {
-    const res = await fetch(url, { headers: { 'User-Agent': 'TEDDY-XMD-ULTRAUltra/2.0' } });
+    const res = await fetch(url, { headers: { 'User-Agent': 'ARYAN-ULTRAUltra/2.0' } });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     return res.buffer();
 }
@@ -237,7 +237,7 @@ module.exports = {
             `📊 Sent: *${totalSent}/${total}* across *${totalPacks}* pack${totalPacks > 1 ? 's' : ''}\n` +
             (skipped ? `⏭ Skipped (Lottie): ${skipped}\n` : '') +
             (failed  ? `❌ Failed: ${failed}\n`             : '') +
-            `\n> Powered by ${database.getBotSetting('botName') || 'TEDDY-XMD-ULTRA-Ultra'}`
+            `\n> Powered by ${database.getBotSetting('botName') || 'ARYAN-ULTRA-Ultra'}`
         );
     }
 };

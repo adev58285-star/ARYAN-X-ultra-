@@ -1,6 +1,6 @@
 {
-  "name": "Aryan X Ultra",
-  "description": "Aryan X Ultra - WhatsApp MD Multi-Device Bot powered by Aryan tech",
+  "name": "Teddy X Ultra",
+  "description": "Teddy X Ultra - WhatsApp MD Multi-Device Bot powered by Teddy tech",
   "repository": "https://github.com/aryankingkilalu/ARYAN-MD",
   "logo": "",
   "keywords": [
@@ -9,7 +9,7 @@
     "bot",
     "node",
     "md",
-    "aryan-ultra"
+    "teddy-ultra"
   ],
   "stack": "heroku-24",
   "buildpacks": [
@@ -17,6 +17,7 @@
       "url": "https://github.com/heroku/heroku-buildpack-nodejs.git"
     }
   ],
+  "addons": ["heroku-postgresql"],
   "formation": {
     "web": {
       "quantity": 1,
@@ -25,7 +26,7 @@
   },
   "env": {
     "SESSION_ID": {
-      "description": "Base64 session ID, prefixless or Aryan:~<base64> (Aryran:~ also accepted). Legacy ARYAN-X~ handles still work.",
+      "description": "Your TEDDY-XMD session ID. Keep this secret.",
       "required": true,
       "value": ""
     },
@@ -87,7 +88,7 @@
     "BOT_NAME": {
       "description": "Bot display name.",
       "required": false,
-      "value": "ARYAN-X-ULTRA"
+      "value": "ARYAN-ULTRA"
     },
     "AUTOREAD": {
       "description": "Automatically mark messages as read: true or false.",
@@ -153,16 +154,6 @@
       "description": "Default recording+typing presence: true or false.",
       "required": false,
       "value": "false"
-    },
-    "DATABASE_URL": {
-      "description": "Optional. Heroku Postgres / Neon / Supabase DATABASE_URL only. Leave empty for SQLite.",
-      "required": false,
-      "value": ""
     }
-  },
-  "addons": [
-    {
-      "plan": "heroku-postgresql:essential-0"
-    }
-  ]
+  }
 }

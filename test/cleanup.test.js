@@ -19,7 +19,7 @@ const cleanup = require('../utils/cleanup');
 const HOUR = 3600 * 1000;
 
 function makeDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `Aryan-cleanup-${label}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `teddy-cleanup-${label}-`));
 }
 
 function touch(dir, name, ageMs = 0) {
@@ -96,7 +96,7 @@ function check(label, fn) {
 
   const sent = [];
   const sock = {
-    user: { id: '2349127747465:1@s.whatsapp.net', name: 'Aryan Test' },
+    user: { id: '2349127747465:1@s.whatsapp.net', name: 'Teddy Test' },
     sendMessage: async (jid, content) => { sent.push({ jid, content }); return {}; },
   };
 

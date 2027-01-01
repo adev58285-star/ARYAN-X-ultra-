@@ -4,7 +4,7 @@
  * interactively asks the user only when local/ambiguous numbers are found.
  */
 
-const { downloadContentFromMessage } = require('../../utils/baileys-bridge.js');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 
 // ─── Country code table ───────────────────────────────────────────────────────
 // Format: 'countryCode': [minSubscriberDigits, maxSubscriberDigits]
@@ -302,6 +302,29 @@ function waitForReply(sock, chatJid, senderJid, ms = 60000) {
     const normalize = (jid) => (jid || '').split(':')[0];
     const wantJid    = normalize(senderJid);
 
+    const getReplyText = (message) => {
+        let content = message?.message || {};
+        const wrappers = [
+            'ephemeralMessage',
+            'viewOnceMessage',
+            'viewOnceMessageV2',
+            'viewOnceMessageV2Extension',
+            'documentWithCaptionMessage',
+        ];
+        for (let depth = 0; depth < 8; depth++) {
+            const wrapper = wrappers.find(key => content?.[key]?.message);
+            if (!wrapper) break;
+            content = content[wrapper].message;
+        }
+        return (
+            content?.conversation ||
+            content?.extendedTextMessage?.text ||
+            content?.imageMessage?.caption ||
+            content?.videoMessage?.caption ||
+            ''
+        ).trim();
+    };
+
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
             sock.ev.off('messages.upsert', handler);
@@ -316,11 +339,7 @@ function waitForReply(sock, chatJid, senderJid, ms = 60000) {
                 const fromJid = normalize(m.key.participant || m.key.remoteJid);
                 if (fromJid !== wantJid) continue;
 
-                const text = (
-                    m.message?.conversation ||
-                    m.message?.extendedTextMessage?.text ||
-                    ''
-                ).trim();
+                const text = getReplyText(m);
 
                 if (!text) continue;
 

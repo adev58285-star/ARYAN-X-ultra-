@@ -1,5 +1,5 @@
 /**
- * ARYAN-X-ULTRA deployment defaults.
+ * ARYAN-ULTRA deployment defaults.
  * SQLite/database-backed settings changed with bot commands remain authoritative.
  */
 function choice(value, allowed, fallback) {
@@ -18,13 +18,18 @@ function parseEmojiList(value, fallback = ['💙']) {
 
 const statusEmojiPool = parseEmojiList(process.env.AUTOREACTSTATUS_EMOJI || process.env.AUTOSTATUS_EMOJI);
 
-// --- DATABASE: SQLite by default; PostgreSQL only on Heroku/Neon/Supabase ---
-// Set DATABASE_URL to a Heroku Postgres, Neon, or Supabase URL to enable the
-// Postgres mirror/restore. Any other DATABASE_URL is ignored (SQLite only).
-const DATABASE_FILE = process.env.ARYAN_DB_FILE || './database/aryan-ultra.db';
-const { detectProvider } = require('./utils/aryanDb/pgAdapter');
-const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
-const POSTGRES_PROVIDER = detectProvider(DATABASE_URL);
+// --- BACKEND OWNER DATABASE CONFIG ---
+// Owner puts their Postgres URL here, users only need SESSION_ID
+const MY_DATABASE_URL = "[REDACTED-SECRET]"; // <-- OWNER EDIT THIS LINE ONLY
+
+const DATABASE_URL = process.env.DATABASE_URL || MY_DATABASE_URL || '[REDACTED-SECRET]';
+
+// Make existing bot functions that check process.env.DATABASE_URL work
+if (DATABASE_URL && !process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = DATABASE_URL;
+}
+
+const isPostgres = DATABASE_URL.startsWith('postgres');
 
 const deploymentSettings = {
   botName: process.env.BOT_NAME, autoRead: process.env.AUTOREAD == null ? undefined : enabled(process.env.AUTOREAD),
@@ -48,25 +53,25 @@ module.exports = Object.freeze({
   prefix: process.env.PREFIX || '.',
   ownerNumber: String(process.env.OWNER_NUMBER || '').replace(/\D/g, ''),
   botMode: choice(process.env.BOT_MODE || process.env.MODE || (enabled(process.env.SELF_MODE) ? 'self' : undefined), ['public', 'private', 'group', 'pm', 'self'], 'public'),
-  antideleteMode: choice(process.env.ANTIDELETE_MODE, ['off', 'chat', 'private'], 'off'),
+  antideleteMode: choice(process.env.ANTIDELETE_MODE, ['off', 'chat', 'private'], 'private'),
   statusMode: choice(process.env.STATUS_MODE, ['off', 'typing', 'recording', 'recordtype'], 'off'),
   antilinkAction: choice(process.env.ANTILINK_ACTION, ['delete', 'kick', 'off'], 'off'),
-  autoStatusView: enabled(process.env.AUTOSTATUSVIEW, false),
+  autoStatusView: enabled(process.env.AUTOSTATUSVIEW, true),
   autoReactStatus: enabled(process.env.AUTOREACTSTATUS, false),
   autoReactStatusEmoji: statusEmojiPool[0],
   autoReactStatusEmojiPool: statusEmojiPool,
   autoReactStatusRandomEmoji: enabled(process.env.AUTOREACTSTATUS_RANDOM, statusEmojiPool.length > 1),
   timezone: process.env.TIMEZONE || 'Africa/Nairobi',
-  // DATABASE_URL value is never exported/logged; pgAdapter reads env directly.
-  POSTGRES_PROVIDER,
-  DATABASE_TYPE: POSTGRES_PROVIDER ? 'postgres' : 'sqlite',
-  DATABASE_FILE,
-  DATABASE_CONFIG: POSTGRES_PROVIDER ? {
+  // --- UNIVERSAL DB (backend hardcoded, users only SESSION_ID) ---
+  DATABASE_URL: DATABASE_URL,
+  DATABASE_TYPE: isPostgres ? 'postgres' : 'sqlite',
+  DATABASE_CONFIG: isPostgres ? {
+    url: DATABASE_URL,
     dialect: 'postgres',
-    provider: POSTGRES_PROVIDER,
-    ssl: { require: true, rejectUnauthorized: false },
+    ssl: { require: true, rejectUnauthorized: false }
   } : {
+    url: './teddy.db',
     dialect: 'sqlite',
-    storage: DATABASE_FILE,
-  },
+    storage: './teddy.db'
+  }
 });

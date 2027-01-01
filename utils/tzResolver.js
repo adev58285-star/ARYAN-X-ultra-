@@ -1,5 +1,5 @@
 /**
- * Phone-number → timezone auto-detection for TEDDY-XMD-ULTRA.
+ * Phone-number → timezone auto-detection for ARYAN-ULTRA.
  *
  * Given a phone number, detect its country (awesome-phonenumber) and return
  * that country's primary IANA timezone (utils/tzCountryMap.json, generated
