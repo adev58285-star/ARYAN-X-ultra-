@@ -1153,10 +1153,10 @@ function detectPlatform() {
 }
 
 const { sendButtons } = require('./utils/teddyButtons')
-const WELCOME_IMAGE_URL = 'https://files.catbox.moe/hx2udu.png'
-const WELCOME_GROUP_URL = 'https://chat.whatsapp.com/FncVjQcrmRbL6gzONkzbBa?s=cl&p=a&iam=2'
-const WELCOME_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb6NveDBPzjPa4vIRt3n'
-const WELCOME_PLATFORM_URL = 'https://host.teddytech.store'
+const WELCOME_IMAGE_URL = 'https://files.catbox.moe/lbzcmc.jpg'
+const WELCOME_REPO_URL = 'https://github.com/aryankingkilalu/ARYAN-MD'
+const WELCOME_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb8pNv21noyxlvEHYJ2k'
+const WELCOME_PLATFORM_URL = 'https://github.com/aryankingkilalu/ARYAN-MD'
 
 // Send the owner welcome message after connection.
 async function sendWelcomeMessage(sock) {
@@ -1190,14 +1190,21 @@ async function sendWelcomeMessage(sock) {
         })
 
         const welcomeText = applyFont(`
-┏━━━✧ CONNECTED ✧━━━━
-┃✧ Prefix: [ ${prefix} ]
-┃✧ Version: v${teddyDatabase.VERSION}
-┃✧ Owner: ${ownerName}
-┃✧ Connected: @${connectedNumber}
-┃✧ Platform: ${platform}
-┃✧ Status: online 
-┗━━━━━━━━━━━━━━━` )
+╭━━━『 ⚡ ARYAN-ULTRA 』━━━╮
+│  < SUCCESSFULLY CONNECTED />
+│
+│  👤 Account: @${connectedNumber}
+│  👑 Owner: ${ownerName}
+│  ⚙️ Prefix: ${prefix}
+│  🏷️ Version: v${teddyDatabase.VERSION}
+│  🖥️ Host: ${platform}
+│  🟢 Status: ONLINE
+│  🕒 Connected: ${connectedTime}
+│
+╰━━━━━━━━━━━━━━━━━━━━━━╯
+
+⚡ SMARTER • FASTER • MORE POWERFUL
+🚀 Powered by ARYAN TECH` )
 
         let outgoingText = welcomeText
         if (global._credsOnlyWarmStart) {
@@ -1224,12 +1231,11 @@ while keys rebuild. Then: instant ⚡`
         await sendButtons(sock, botJid, {
             image: { url: WELCOME_IMAGE_URL },
             text: outgoingText,
-            footer: 'Powered by Teddy',
+            footer: '⚡ ARYAN-ULTRA • Powered by ARYAN TECH',
             mentions: [botJid],
             buttons: [
-                ctaUrl('👥 JOIN GROUP', WELCOME_GROUP_URL),
-                ctaUrl('📢 FOLLOW CHANNEL', WELCOME_CHANNEL_URL),
-                ctaUrl('☁️ GET PLATFORM', WELCOME_PLATFORM_URL),
+                ctaUrl('⚡ GITHUB REPOSITORY', WELCOME_REPO_URL),
+                ctaUrl('📢 FOLLOW WHATSAPP CHANNEL', WELCOME_CHANNEL_URL),
             ],
         })
 

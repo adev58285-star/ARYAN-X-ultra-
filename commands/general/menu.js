@@ -96,7 +96,7 @@ const CATEGORY_LABELS = {
 function buildMenuText(categories, extra, totalCount, speed, msg) {
   const prefix = db.getBotSetting('prefix') || '.';
   const bot = 'ARYAN-ULTRA';
-  const ownerName = (Array.isArray(db.getOwnerNames()) ? db.getOwnerNames()[0] : db.getOwnerNames()) || 'Teddy';
+  const ownerName = (Array.isArray(db.getOwnerNames()) ? db.getOwnerNames()[0] : db.getOwnerNames()) || 'ARYAN TECH';
   const hostName = detectPlatform();
   const uptimeFormatted = formatUptime();
   const { getModeLabel } = require('../../utils/botMode');
@@ -121,7 +121,7 @@ function buildMenuText(categories, extra, totalCount, speed, msg) {
   let menu = `╭━━━『 ⚡ *ARYAN-ULTRA* 』━━━╮\n`;
   menu += `│  👋 Welcome, *${pushname}*\n`;
   menu += `│  🤖 Version: *v${db.VERSION}*\n`;
-  menu += `│  👑 Owner: *${ownerName}*  •  Developer: *Teddy*\n`;
+  menu += `│  👑 Owner: *${ownerName}*  •  Developer: *ARYAN TECH*\n`;
   menu += `│  ⚙️ Mode: *${currentMode}*  •  Prefix: *${prefix}*\n`;
   menu += `│  🖥️ ${hostName}  •  ⚡ ${ping} ms\n`;
   if (show.showUptime) menu += `│  ⏱️ Uptime: ${uptimeFormatted}\n`;
@@ -177,7 +177,7 @@ async function getThumbnail() {
     const image = Buffer.from(response.data);
     if (image.length) defaultThumbnailCache = image;
   } catch (error) {
-    console.error('[Menu] Default Teddy image download failed:', error.message);
+    console.error('[Menu] Default ARYAN image download failed:', error.message);
   }
   return defaultThumbnailCache;
 }
@@ -231,7 +231,7 @@ module.exports = {
       const fullMenu = applyFont(menulist + socialFooter + `\n> ${db.getBotSetting('botName')}`);
       // Styles 2 & 3: menu body only, the "Powered by" footer is the sole footer
       const plainMenu = applyFont(menulist);
-      const teddyFooter = '⚡ POWERED BY ARYAN TECH';
+      const teddyFooter = '⚡ ARYAN-ULTRA • POWERED BY ARYAN TECH';
 
       if (menustyle === '1') {
         // ── Document carrying the menu, logo as the document thumbnail ──

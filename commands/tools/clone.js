@@ -7,8 +7,8 @@ const os     = require('os');
 const database = require('../../database');
 const { resolveSenderPhone } = require('../../utils/jidHelper');
 
-const DEFAULT_REPO = 'Teddyxmd/TEDDY-XMD';
-const UA = { 'User-Agent': 'TEDDY_XMD_ULTRA', 'Accept': 'application/vnd.github+json' };
+const DEFAULT_REPO = 'aryankingkilalu/ARYAN-MD';
+const UA = { 'User-Agent': 'ARYAN-ULTRA', 'Accept': 'application/vnd.github+json' };
 
 // large link-preview card pointing at the deving site
 const DEV_WEB       = 'https://wa.me/254799963583';

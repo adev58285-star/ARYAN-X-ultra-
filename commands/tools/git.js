@@ -13,8 +13,8 @@ const { sendButtons } = require('../../utils/teddyButtons');
 const { applyFont } = require('../../utils/text/fontConverter');
 const database = require('../../database');
 
-const GITHUB_USER = 'Teddyxmd';
-const GITHUB_REPO = 'TEDDY-XMD';
+const GITHUB_USER = 'aryankingkilalu';
+const GITHUB_REPO = 'ARYAN-MD';
 const REPO_URL = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}`;
 const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`;
 const REQUEST_TIMEOUT_MS = 10000;
@@ -55,7 +55,7 @@ function getResponseSender(message) {
 
 function buildMainButtons(repoUrl, prefix, requestId) {
   return [
-    { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🐻 TEDDY SOURCE CODE', url: repoUrl }) },
+    { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '⚡ ARYAN-ULTRA SOURCE CODE', url: repoUrl }) },
     { name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: '🔗 COPY SOURCE LINK', copy_code: repoUrl }) },
     { id: `${prefix}ghzip_${requestId}`, text: '⚡ GET SOURCE ZIP' },
   ];
@@ -83,7 +83,7 @@ function formatRepositoryInfo(repo, branch) {
     `✧ Size: ${sizeMb} MB`,
     `✧ Open issues: ${Number(repo.open_issues_count || 0).toLocaleString()}`,
     '',
-    '🐻 TEDDY TECH SOURCE PANEL\nChoose an action below to explore or download the source.',
+    '⚡ ARYAN-ULTRA SOURCE PANEL\nChoose an action below to explore or download the source.',
     '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
   ].join('\n');
 }
@@ -146,19 +146,19 @@ function listenForDownload(sock, originalMessage, chatId, sender, prefix, reques
       }, { quoted: responseMessage });
       await sock.sendMessage(chatId, { react: { text: '✅', key: originalMessage.key } });
     } catch (error) {
-      console.error('[TEDDY GitHub] ZIP download error:', error?.message || error);
+      console.error('[ARYAN GitHub] ZIP download error:', error?.message || error);
       try {
         await sock.sendMessage(chatId, { react: { text: '❌', key: originalMessage.key } });
         await sock.sendMessage(chatId, {
           text: applyFont(`Unable to download the repository ZIP right now.\n\nReason: ${error?.message || 'Unknown error'}\n\nOpen the repository instead:\n${REPO_URL}`),
         }, { quoted: responseMessage });
       } catch (sendError) {
-        console.error('[TEDDY GitHub] Could not send download error:', sendError?.message || sendError);
+        console.error('[ARYAN GitHub] Could not send download error:', sendError?.message || sendError);
       }
     } finally {
       if (tempFile) {
         try { await fs.promises.rm(tempFile, { force: true }); }
-        catch (error) { console.error('[TEDDY GitHub] Temporary ZIP cleanup failed:', error?.message || error); }
+        catch (error) { console.error('[ARYAN GitHub] Temporary ZIP cleanup failed:', error?.message || error); }
       }
     }
   };
@@ -177,7 +177,7 @@ module.exports = {
   name: 'github',
   aliases: ['repo', 'git', 'source', 'rp', 'script'],
   category: 'tools',
-  description: 'Show TEDDY-XMD GitHub repository and statistics',
+  description: 'Show ARYAN-ULTRA GitHub repository and statistics',
   usage: '.github',
   ownerOnly: false,
 
@@ -201,17 +201,17 @@ module.exports = {
       branch = repo.default_branch || 'main';
       text = formatRepositoryInfo(repo, branch);
     } catch (error) {
-      console.error('[TEDDY GitHub] API error:', error?.message || error);
+      console.error('[ARYAN GitHub] API error:', error?.message || error);
       text = formatRepositoryFallback(botName);
     }
     const imagePath = path.join(__dirname, 'git.jpg');
     let imageBuffer;
     try { if (fs.existsSync(imagePath)) imageBuffer = await fs.promises.readFile(imagePath); }
-    catch (error) { console.warn('[TEDDY GitHub] Optional image unavailable:', error?.message || error); }
+    catch (error) { console.warn('[ARYAN GitHub] Optional image unavailable:', error?.message || error); }
     await sendButtons(sock, chatId, {
       image: imageBuffer ? { buffer: imageBuffer, mimetype: 'image/jpeg' } : undefined,
       text: applyFont(text),
-      footer: `Powered by Teddy | ${botName}`,
+      footer: `Powered by ARYAN-ULTRA | ${botName}`,
       buttons: buildMainButtons(repoUrl, prefix, requestId),
     }, { quoted: message });
     listenForDownload(sock, message, chatId, sender, prefix, requestId, repoUrl, branch, botName);
